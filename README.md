@@ -19,7 +19,7 @@ npm.cmd run build -- --base=./
 
 ## Xuất bản
 
-GitHub Pages được cấu hình qua GitHub Actions workflow thủ công `.github/workflows/pages.yml`. Repo này dùng Vite với base path tương đối để hỗ trợ Pages subpath. Build không yêu cầu Firebase secrets. Nếu người quản trị cấu hình biến Firebase/App Check/Compiler trong GitHub Actions Variables thì chúng sẽ được nhúng vào bundle tĩnh; chỉ cung cấp cấu hình public, tuyệt đối không dùng service-account/private key.
+GitHub Pages dùng branch `gh-pages` (chỉ chứa build tĩnh). Build với `npm.cmd run build -- --base=./`, sau đó publish nội dung `dist/` vào root của branch này. Source nằm ở `main`; repo public không chứa thư mục `private/`, dữ liệu nguồn thô hay bản build local. Firebase/Compiler config chưa được nhúng; chỉ thêm public config khi quản trị viên đã chuẩn bị các dịch vụ và privacy settings.
 
 ## Lưu ý về nội dung và dịch vụ
 

@@ -31,7 +31,7 @@ Browser acceptance đã chạy bằng Microsoft Edge `159.0.4402.72`, tại `htt
 
 - Chưa có Firebase web config, Authorized Domains, App Check key, Google provider, rules/emulator integration hoặc production deploy được xác minh. `VITE_*` config là public build config, không đặt private key/service account.
 - Chưa có compiler sandbox thật. Cần endpoint HTTPS do người quản trị kiểm soát, verify Firebase ID token, CORS allowlist, quota, isolation, kill process tree và không log source/stdin/token. Xem `docs/compiler.md`.
-- Chưa có GitHub repository/Pages destination được xác minh; workflow Pages là manual `workflow_dispatch`, chưa push/deploy.
+- GitHub repo `nguyenminhhieu19nht/nmhdh` đã tạo public và dùng branch `gh-pages` cho bản build; cập nhật Pages bằng build cục bộ rồi đẩy `dist/` vào branch này. GitHub token hiện tại thiếu scope `workflow`, nên không dùng Actions để deploy.
 - Phạm vi giữa/cuối kỳ, số câu/thời lượng và ranh giới chương chỉ là lộ trình biên soạn/tạm thời; không phải đề chính thức. Các câu đều `authored`, không tuyên bố ngân hàng đề gốc.
 - Nội dung đã qua schema/provenance và AI self-review; chưa được giảng viên hoặc reviewer học thuật độc lập duyệt. `docs/content-validation.md` ghi rõ các giả thiết và caveat.
 - PDF không trích được text trong audit không được biến thành bằng chứng; nguồn thô, báo cáo sinh viên và metadata cá nhân không vào public.
