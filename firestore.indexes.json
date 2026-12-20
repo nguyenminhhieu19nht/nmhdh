@@ -1,8 +1,0 @@
-{
-  "indexes": [],
-  "fieldOverrides": [
-    { "collectionGroup": "progress", "fieldPath": "payload", "indexes": [] },
-    { "collectionGroup": "feedback", "fieldPath": "message", "indexes": [] },
-    { "collectionGroup": "_rateLimits", "fieldPath": "expiresAt", "ttl": true, "indexes": [] }
-  ]
-}

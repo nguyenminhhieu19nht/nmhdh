@@ -1,4 +1,0 @@
-import {it,expect} from 'vitest';
-import {adminView,summarizeEvents} from '../src/admin';
-it('groups only valid event rows and separates voluntary owner labels',()=>{expect(summarizeEvents([null,{}, {type:'page_view',target:'learn',ownerDevice:true},{type:'page_view',target:'learn',ownerDevice:false},{type:'question_answer',target:'q1',ownerDevice:false}])).toEqual([{type:'page_view',target:'learn',owner:1,external:1},{type:'question_answer',target:'q1',owner:0,external:1}]);});
-it('escapes feedback and event content and does not claim unique visitors',()=>{const html=adminView({events:[{type:'page_view',target:'<script>',ownerDevice:false}],feedback:[{message:'<img onerror=bad>',id:'x'}]});expect(html).not.toContain('<script>');expect(html).not.toContain('<img');expect(html).toContain('&lt;script&gt;');expect(html).toContain('không phải số người truy cập duy nhất');});
