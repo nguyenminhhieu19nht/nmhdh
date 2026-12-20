@@ -1,0 +1,822 @@
+{
+  "chapters": [
+    {
+      "id": "ch01", "number": 1, "title": "Mở đầu",
+      "summary": "Hiểu hệ điều hành đứng ở đâu, vì sao cần ngắt và quyền hạn, rồi mới phân biệt các tầng lưu trữ. Phạm vi ôn giữa kỳ chương 1–5 là tạm thời, cần xác nhận với giảng viên.",
+      "scopes": ["midterm", "final"],
+      "objectives": ["Phân biệt phần cứng, hệ điều hành và ứng dụng", "Kể được đường đi cơ bản của một ngắt", "Giải thích user mode, kernel mode và bộ định thời", "Phân biệt RAM, lưu trữ bền và cache"],
+      "prerequisites": ["Biết CPU thực hiện lệnh, RAM giữ dữ liệu đang dùng và thiết bị vào/ra trao đổi dữ liệu"],
+      "sections": [
+        {
+          "id": "ch01-role", "title": "Hệ điều hành là người điều phối, không phải mọi phần mềm",
+          "text": "Một máy có tài nguyên hữu hạn: thời gian CPU, chỗ trong RAM, thiết bị và tệp. Hệ điều hành cung cấp môi trường để ứng dụng chạy, đồng thời phân chia và kiểm soát việc dùng các tài nguyên đó. Trình duyệt là ứng dụng; nó nhờ hệ điều hành đọc tệp hoặc dùng mạng chứ không tự sở hữu toàn bộ máy. Nhân, hay kernel, là phần lõi của hệ điều hành; giao diện đồ họa và các chương trình hệ thống không đồng nghĩa với nhân. Đa chương giữ nhiều công việc để CPU có việc khác khi một công việc chờ I/O. Chia sẻ thời gian chuyển lượt đủ thường xuyên để người dùng tương tác với nhiều công việc.",
+          "analogy": "Trường học có phòng, bàn và máy chiếu như phần cứng; người điều phối xếp lịch như hệ điều hành; từng lớp học như ứng dụng. Người điều phối không phải người làm thay tất cả bài tập.",
+          "example": "Trong lúc ứng dụng nghe nhạc chờ đọc dữ liệu, hệ điều hành có thể cho trình soạn thảo dùng CPU. Một lõi vẫn chỉ thực hiện một luồng lệnh tại một thời điểm trong mô hình đơn giản này.",
+          "formula": "Quy tắc: phần cứng cung cấp tài nguyên; hệ điều hành quản lý tài nguyên; ứng dụng dùng dịch vụ để giải quyết việc của người dùng.",
+          "terms": [{"term": "Kernel", "meaning": "Nhân: phần lõi của hệ điều hành, không đồng nhất với toàn bộ bộ phần mềm đi kèm."}, {"term": "Multiprogramming", "meaning": "Đa chương: giữ nhiều công việc để tận dụng CPU khi công việc khác chờ."}],
+          "steps": ["Xác định tài nguyên đang được dùng", "Xác định ứng dụng yêu cầu tài nguyên", "Chỉ ra việc phân phối hoặc bảo vệ mà hệ điều hành phải làm"],
+          "pitfall": "Thấy cửa sổ đẹp không có nghĩa đó là nhân; nhiều công việc cùng tiến triển cũng chưa chứng minh chúng chạy song song.",
+          "check": "Trình duyệt, CPU và nhân Linux thuộc ba nhóm nào? Đáp: ứng dụng, phần cứng, nhân hệ điều hành.",
+          "interaction": "process"
+        },
+        {
+          "id": "ch01-interrupt-mode", "title": "Ngắt, hai chế độ và quyền lấy lại CPU",
+          "text": "Ngắt giúp CPU biết có sự kiện cần xử lý, ví dụ bộ điều khiển báo đọc dữ liệu xong. Hệ thống lưu trạng thái cần thiết, chuyển đến trình xử lý phù hợp rồi có thể tiếp tục công việc bị ngắt. User mode giới hạn quyền của mã ứng dụng; kernel mode cho phép mã nhân thực hiện các thao tác đặc quyền. Lời gọi hệ thống là một đường đi có kiểm soát để xin dịch vụ nhân, không phải giấy phép cho ứng dụng tự đổi quyền. Bộ định thời tạo ngắt sau một khoảng thời gian để hệ điều hành có cơ hội lấy lại quyền điều khiển, tránh một chương trình giữ CPU mãi. Một ngắt không nhất thiết làm đổi sang tiến trình khác.",
+          "analogy": "Chuông cửa báo có người đến giống ngắt. Em đánh dấu trang đang đọc trước khi ra mở cửa, giống lưu trạng thái. Chìa khóa phòng thiết bị chỉ người phụ trách giữ, giống lệnh đặc quyền.",
+          "example": "Ứng dụng yêu cầu đọc tệp qua dịch vụ hệ điều hành. Thiết bị báo hoàn tất bằng ngắt; nhân xử lý sự kiện. Tiến trình đọc tệp chỉ được chạy tiếp khi được bộ định thời chọn.",
+          "formula": "Quy tắc: sự kiện → lưu trạng thái → xử lý → khôi phục/tiếp tục phù hợp; quyền đặc biệt phải qua cơ chế phần cứng và nhân kiểm soát.",
+          "terms": [{"term": "Interrupt", "meaning": "Ngắt: sự kiện làm chuyển điều khiển đến mã xử lý thích hợp."}, {"term": "Privileged instruction", "meaning": "Lệnh đặc quyền: chỉ được thực hiện trong chế độ có quyền phù hợp."}],
+          "steps": ["Nhận diện sự kiện từ thiết bị, lỗi hay yêu cầu dịch vụ", "Lưu trạng thái cần khôi phục", "Chạy trình xử lý với quyền phù hợp", "Quyết định tiếp tục công việc nào"],
+          "pitfall": "Không gán cố định bit 0 hay 1 cho mọi máy; ý nghĩa mã bit phụ thuộc kiến trúc. Chuyển chế độ cũng không tự động là chuyển tiến trình.",
+          "check": "Vì sao ứng dụng không được tự tắt bộ định thời để giữ CPU? Vì việc đó phá cơ chế kiểm soát và công bằng của hệ điều hành."
+        },
+        {
+          "id": "ch01-storage", "title": "RAM, bộ nhớ bền và cache",
+          "text": "Dữ liệu cần được đặt đúng chỗ cho việc đang làm. RAM thông dụng giữ mã và dữ liệu đang dùng nhưng mất nội dung khi mất điện; SSD/HDD giữ dữ liệu bền hơn qua lần tắt máy. Cache giữ một bản sao ở tầng truy cập nhanh hơn nhằm giảm thời gian chờ. Khi cần dữ liệu, kiểm tra cache trước; nếu chưa có thì lấy từ tầng chậm hơn và có thể đưa vào cache. Cache không làm tầng lưu trữ gốc biến mất và bản sao phải được quản lý để tránh dùng dữ liệu cũ. Một byte gồm 8 bit; bit chỉ có hai giá trị 0 hoặc 1. Khi tính dung lượng, cần phân biệt bit với byte và xem đề dùng hệ đơn vị nào.",
+          "analogy": "Kho sách lớn giống ổ lưu trữ, mặt bàn đang học giống RAM, tờ ghi chú ngay trước mắt giống cache. Ghi chú giúp tra nhanh nhưng không thay cả thư viện.",
+          "example": "Một ứng dụng đọc lại dữ liệu đã có trong cache có thể tránh lần truy cập chậm hơn. Tệp đã lưu trên SSD không bị mất chỉ vì RAM bị xóa khi tắt nguồn.",
+          "formula": "1 byte = 8 bit; số bit = số byte × 8. Quy tắc cache: kiểm tra bản sao nhanh trước, nếu thiếu mới lấy từ tầng sau.",
+          "terms": [{"term": "Volatile", "meaning": "Không giữ nội dung khi mất nguồn, như RAM DRAM thông dụng."}, {"term": "Cache hit", "meaning": "Tìm thấy dữ liệu cần dùng trong cache."}],
+          "steps": ["Xác định cần tốc độ hay cần giữ lâu dài", "Phân biệt nơi lưu bản gốc và nơi giữ bản sao", "Ghi rõ đơn vị bit/byte trước khi đổi"],
+          "pitfall": "Cache không luôn chứa bản đúng nếu việc đồng bộ bản sao sai; cũng không phải mọi loại bộ nhớ đều mất dữ liệu khi mất điện.",
+          "check": "Một dữ liệu dài 3 byte có bao nhiêu bit? Đáp: 24 bit."
+        }
+      ],
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong1.pptx", "locator": "Slide 6–11, 31–32: vai trò HĐH, kernel, đa chương và chia sẻ thời gian; ch01-role", "kind": "adapted"}, {"file": "502047_NhapmonHedieuhanh_Chuong1.pptx", "locator": "Slide 14–17, 30, 34–36: ngắt, hai chế độ, timer; ch01-interrupt-mode", "kind": "adapted"}, {"file": "502047_NhapmonHedieuhanh_Chuong1.pptx", "locator": "Slide 23–27, 42–44: lưu trữ, bit/byte và cache; ch01-storage", "kind": "adapted"}],
+      "review": "Biên soạn và tự đối chiếu slide local bản 041701_998; chưa thẩm định độc lập. Ví dụ và ví von tự soạn; phạm vi giữa kỳ cần xác nhận."
+    },
+    {
+      "id": "ch02", "number": 2, "title": "Thành phần của HĐH",
+      "summary": "Đi từ dịch vụ người dùng nhìn thấy đến API, lời gọi hệ thống và cách tổ chức bên trong nhân.",
+      "scopes": ["midterm", "final"],
+      "objectives": ["Phân biệt dịch vụ, giao diện và lời gọi hệ thống", "Mô tả đường đi từ ứng dụng đến nhân", "Phân biệt linker với loader", "So sánh cách tổ chức nhân và phân biệt chính sách với cơ chế"],
+      "prerequisites": ["ch01-role", "ch01-interrupt-mode", "ch01-storage"],
+      "sections": [
+        {
+          "id": "ch02-services", "title": "Dịch vụ là việc được giúp; giao diện là cách yêu cầu",
+          "text": "Hệ điều hành hỗ trợ chạy chương trình, I/O, thao tác tệp, liên lạc và phát hiện lỗi. Nó còn phân phối tài nguyên, ghi nhận sử dụng và kiểm soát truy cập để cả hệ thống vận hành tốt. CLI nhận câu lệnh; GUI nhận thao tác với cửa sổ và biểu tượng. Hai giao diện có thể yêu cầu cùng một dịch vụ. Shell là trình thông dịch lệnh, có thể là chương trình hệ thống chạy ngoài nhân. Dịch vụ chạy nền cũng không mặc nhiên là mã nhân: nhiều daemon chạy trong không gian người dùng. Vì vậy cần phân biệt việc một chương trình làm với nơi và quyền mà nó chạy.",
+          "analogy": "Quầy thư viện có thể nhận phiếu giấy hoặc yêu cầu trên máy. Hai cách giao tiếp khác nhau nhưng cùng yêu cầu mượn sách; người nhận phiếu cũng không nhất thiết là người giữ toàn bộ chìa khóa kho.",
+          "example": "Nhấn nút tạo thư mục hoặc gõ lệnh tạo thư mục đều có thể dẫn đến dịch vụ quản lý tệp. Hệ điều hành vẫn phải kiểm tra quyền của người yêu cầu.",
+          "formula": "Quy tắc: giao diện trả lời 'yêu cầu bằng cách nào'; dịch vụ trả lời 'hệ thống làm giúp việc gì'.",
+          "terms": [{"term": "CLI", "meaning": "Giao diện dòng lệnh."}, {"term": "Daemon", "meaning": "Chương trình dịch vụ nền; không đồng nghĩa với kernel."}],
+          "steps": ["Nói tên nhu cầu: chạy, đọc, ghi, liên lạc hay bảo vệ", "Tìm giao diện tiếp nhận yêu cầu", "Tách chương trình giao diện khỏi phần nhân xử lý quyền và tài nguyên"],
+          "pitfall": "Không kết luận máy không có GUI thì không có hệ điều hành; cũng không coi mọi chương trình đi kèm là một phần của nhân.",
+          "check": "Lệnh và nút bấm có thể tạo cùng một thư mục không? Có; khác giao diện không nhất thiết khác dịch vụ."
+        },
+        {
+          "id": "ch02-syscalls", "title": "API, lời gọi hệ thống, liên kết và nạp",
+          "text": "API là giao diện lập trình mà mã ứng dụng sử dụng. Thư viện có thể tự xử lý một phần công việc, rồi gọi hệ thống khi cần dịch vụ nhân. Giao diện lời gọi hệ thống dùng mã nhận diện để chọn hàm xử lý, truyền tham số và trả kết quả hoặc lỗi. Tham số có thể đi qua thanh ghi, một khối trong bộ nhớ hoặc stack, tùy quy ước. Trước lúc chạy, linker ghép các tệp đối tượng và giải quyết liên kết để tạo chương trình thực thi; loader đưa chương trình vào bộ nhớ và chuẩn bị chạy. Đây là hai vai trò khác nhau, dù liên kết động có thể làm một phần công việc liên kết diễn ra lúc nạp hoặc lúc chạy.",
+          "analogy": "API giống mẫu đơn dễ điền; lời gọi hệ thống giống cửa tiếp nhận chính thức vào khu vực xử lý. Linker ghép các phần của cuốn sách; loader đặt cuốn sách đã sẵn sàng lên bàn để bắt đầu đọc.",
+          "example": "Một hàm xuất dữ liệu của thư viện có thể đệm dữ liệu trước khi nhờ lời gọi ghi của hệ điều hành. Vì có đệm, không được suy ra mỗi lần gọi hàm thư viện luôn tạo đúng một lời gọi hệ thống.",
+          "formula": "Luồng khái niệm: ứng dụng → API/thư viện → giao diện system call → nhân → kết quả. Chuỗi chuẩn bị điển hình: mã nguồn → tệp đối tượng → liên kết → nạp → chạy.",
+          "terms": [{"term": "System call", "meaning": "Lời gọi hệ thống: giao diện yêu cầu dịch vụ hệ điều hành."}, {"term": "Linker", "meaning": "Bộ liên kết, kết hợp tệp đối tượng và xử lý liên kết."}, {"term": "Loader", "meaning": "Bộ nạp, đưa chương trình vào bộ nhớ để thực thi."}],
+          "steps": ["Xác định phần ứng dụng làm được trong không gian người dùng", "Nếu cần nhân, truyền yêu cầu và tham số theo giao diện quy định", "Kiểm tra giá trị trả về thay vì mặc định yêu cầu đã thành công"],
+          "pitfall": "API không phải lúc nào cũng là một lời gọi hệ thống; loader không phải trình biên dịch và exec không phải linker.",
+          "check": "Ghép hai tệp đối tượng thuộc linker hay loader? Đáp: linker."
+        },
+        {
+          "id": "ch02-structure", "title": "Cấu trúc nhân; chính sách khác cơ chế",
+          "text": "Thiết kế đơn khối đặt nhiều chức năng trong không gian nhân. Thiết kế phân lớp đặt dịch vụ lên các tầng thấp hơn với ranh giới rõ. Vi nhân giữ lõi nhỏ, chuyển nhiều dịch vụ ra không gian người dùng và dùng trao đổi thông điệp; cách này hỗ trợ tách biệt nhưng có chi phí liên lạc. Mô-đun cho phép bổ sung thành phần qua giao diện xác định, không có nghĩa thành phần đó nằm ngoài nhân. Hệ điều hành thực tế thường kết hợp nhiều cách. Một phân biệt quan trọng khác là chính sách quyết định chọn việc gì, còn cơ chế cung cấp cách thực hiện. Tách hai phần giúp thay quy tắc mà không phải xây lại toàn bộ công cụ.",
+          "analogy": "Chính sách là 'mỗi bạn dùng máy 10 phút'; cơ chế là đồng hồ và cách chuyển lượt. Đổi thành 15 phút là đổi chính sách, chưa cần đổi chiếc đồng hồ.",
+          "example": "Cho công việc chờ lâu được tăng ưu tiên là chính sách. Bộ định thời tạo ngắt và thao tác lưu/khôi phục trạng thái là các cơ chế hỗ trợ thực hiện.",
+          "formula": "Quy tắc: policy = quyết định cái gì/cho ai/khi nào; mechanism = cách thực hiện. Đánh giá cấu trúc phải cân nhắc tách biệt, mở rộng và chi phí, không có mô hình luôn thắng.",
+          "terms": [{"term": "Microkernel", "meaning": "Vi nhân: giữ lõi nhỏ, đưa nhiều dịch vụ ra ngoài không gian nhân."}, {"term": "Loadable kernel module", "meaning": "Mô-đun có thể nạp vào nhân qua giao diện quy định."}],
+          "steps": ["Xác định thành phần chạy ở không gian nào", "Xác định cách các thành phần liên lạc", "Tách quy tắc lựa chọn khỏi công cụ thực hiện", "Nêu cả lợi ích và chi phí"],
+          "pitfall": "Không coi nhân có mô-đun là vi nhân; cũng không coi 'nhỏ hơn' là chứng minh luôn nhanh hơn hoặc tuyệt đối an toàn.",
+          "check": "Đổi thời lượng một lượt từ 10 sang 15 phút là đổi gì? Đáp: chính sách."
+        }
+      ],
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong2.pptx", "locator": "Slide 5–12, 29–32: dịch vụ, CLI/GUI và dịch vụ nền; ch02-services", "kind": "adapted"}, {"file": "502047_NhapmonHedieuhanh_Chuong2.pptx", "locator": "Slide 14–20, 26, 33–35: API, system call, linker, loader; ch02-syscalls", "kind": "adapted"}, {"file": "502047_NhapmonHedieuhanh_Chuong2.pptx", "locator": "Slide 37, 39–47: policy/mechanism và cấu trúc HĐH; ch02-structure", "kind": "adapted"}],
+      "review": "Biên soạn và tự đối chiếu slide local bản 041701_998; chưa thẩm định độc lập. Ví dụ và ví von tự soạn; phạm vi giữa kỳ cần xác nhận."
+    },
+    {
+      "id": "ch03", "number": 3, "title": "Tiến trình và liên lạc",
+      "summary": "Xem tiến trình như chương trình đang sống: có trạng thái, hồ sơ quản lý, vòng đời và cách trao đổi dữ liệu.",
+      "scopes": ["midterm", "final"],
+      "objectives": ["Phân biệt chương trình và tiến trình", "Theo dõi ready, running, waiting", "Giải thích PCB, chuyển ngữ cảnh, fork/exec/wait", "Phân biệt bộ nhớ dùng chung và truyền thông điệp"],
+      "prerequisites": ["ch01-role", "ch01-interrupt-mode", "ch02-syscalls"],
+      "sections": [
+        {
+          "id": "ch03-states", "title": "Tiến trình và ba trạng thái dễ nhầm",
+          "text": "Chương trình là mã được lưu; tiến trình là một lần chương trình đang thực thi, kèm dữ liệu và trạng thái hoạt động. Hai lần chạy cùng chương trình có thể tạo hai tiến trình khác nhau. Ready nghĩa là đã sẵn sàng, chỉ còn chờ CPU. Running nghĩa là đang thực hiện lệnh trên CPU. Waiting nghĩa là đang đợi một sự kiện như I/O hoàn tất nên chưa đủ điều kiện dùng CPU. Khi I/O xong, tiến trình chuyển sang ready, không mặc nhiên nhảy thẳng vào running. Stack giữ dữ liệu như tham số và biến cục bộ của lời gọi hàm; heap phục vụ cấp phát động. Mô hình học ở đây bắt đầu với tiến trình một luồng; chương sau mở rộng nhiều luồng.",
+          "analogy": "Bạn cầm đủ giấy tờ đứng chờ quầy là ready; đang được phục vụ là running; phải ra ngoài đợi bổ sung giấy tờ là waiting.",
+          "example": "A đang chạy và yêu cầu đọc ổ đĩa nên chuyển waiting. B được chạy. Khi dữ liệu của A về, A vào ready và tiếp tục chờ được chọn.",
+          "formula": "Chuỗi thường gặp: new → ready → running → waiting → ready; running → ready khi bị thu hồi CPU; running → terminated khi kết thúc.",
+          "terms": [{"term": "Ready", "meaning": "Đủ điều kiện chạy nhưng chưa được cấp CPU."}, {"term": "Waiting/blocked", "meaning": "Đang chờ sự kiện, chưa thể tiếp tục thực hiện lệnh."}],
+          "steps": ["Hỏi tiến trình có đang dùng CPU không", "Nếu không, hỏi còn thiếu sự kiện hay chỉ thiếu lượt CPU", "Gắn nhãn running, waiting hoặc ready theo câu trả lời"],
+          "pitfall": "Chờ CPU là ready, không phải waiting trong mô hình trạng thái này; 'đang có cửa sổ mở' không chứng minh đang running.",
+          "check": "Một tiến trình đã nhận xong dữ liệu nhưng CPU bận thì ở đâu? Đáp: ready.",
+          "interaction": "process"
+        },
+        {
+          "id": "ch03-context-lifecycle", "title": "PCB, đổi lượt và vòng đời fork–exec–wait",
+          "text": "Hệ điều hành cần hồ sơ cho mỗi tiến trình: PCB ghi trạng thái, bộ đếm chương trình, thanh ghi, thông tin lập lịch, bộ nhớ và I/O. Khi đổi từ A sang B, hệ thống lưu ngữ cảnh của A và nạp ngữ cảnh của B; thời gian làm việc này là chi phí, không phải thời gian giải bài của ứng dụng. Trong mô hình UNIX, fork tạo tiến trình con; exec thành công thay ảnh chương trình của tiến trình đang gọi, không tự tạo thêm tiến trình. wait cho phép cha chờ và thu nhận trạng thái kết thúc của con. Con đã kết thúc nhưng chưa được thu nhận trạng thái có thể còn bản ghi zombie; đó không phải con vẫn đang tính toán.",
+          "analogy": "PCB giống phiếu ghi trang sách và kết quả đang làm của mỗi bạn. Đổi lượt phải cất phiếu của bạn cũ và mở đúng phiếu bạn mới; không được đọc lại tất cả từ trang đầu.",
+          "example": "Shell tạo con bằng fork; con dùng exec để chạy chương trình mới; cha có thể dùng wait. Hai lời gọi fork và exec có vai trò khác nhau dù thường xuất hiện liền nhau.",
+          "formula": "Quy tắc: context switch = lưu ngữ cảnh cũ + nạp ngữ cảnh mới; fork tạo tiến trình, exec thay chương trình, wait thu trạng thái con.",
+          "terms": [{"term": "PCB", "meaning": "Khối điều khiển tiến trình: hồ sơ quản lý tiến trình."}, {"term": "Program counter", "meaning": "Bộ đếm chương trình: vị trí lệnh sẽ thực hiện tiếp."}],
+          "steps": ["Xác định tiến trình nào đang có CPU", "Ghi trạng thái cần lưu khi đổi lượt", "Phân biệt hành động tạo con với thay chương trình", "Theo dõi việc cha thu trạng thái kết thúc của con"],
+          "pitfall": "Không gọi mọi lần chuyển user/kernel là context switch; không nói zombie còn chạy hay exec luôn sinh PID mới.",
+          "check": "Để thay chương trình trong chính tiến trình hiện tại, dùng fork hay exec? Đáp: exec.",
+          "interaction": "process"
+        },
+        {
+          "id": "ch03-ipc", "title": "Liên lạc: cùng bảng ghi hay gửi tin nhắn",
+          "text": "Tiến trình hợp tác cần IPC để trao đổi thông tin. Với bộ nhớ dùng chung, các bên truy cập một vùng được chia sẻ và phải phối hợp để không đọc dữ liệu dở hoặc ghi đè nhau. Với truyền thông điệp, các bên dùng send/receive; cách gửi nhận có thể chặn hoặc không chặn tùy giao diện. Bộ đệm hữu hạn có thể đầy khiến phía sản xuất phải chờ; khi rỗng phía tiêu thụ chưa có gì để lấy. Trong mô hình vòng một producer, một consumer dùng in và out, người ta có thể để trống một ô để phân biệt đầy với rỗng. Đây là quy ước của cách cài đặt đó, không phải mọi bộ đệm đều phải mất một ô.",
+          "analogy": "Bộ nhớ dùng chung giống hai bạn viết chung bảng; truyền thông điệp giống gửi phiếu qua hộp thư. Cùng dùng bảng không có nghĩa được viết đè nhau tùy ý.",
+          "example": "Vòng có 8 ô, in chỉ ô ghi tiếp, out chỉ ô đọc tiếp. Với quy ước rỗng khi in = out và đầy khi (in + 1) mod 8 = out, tối đa có 7 phần tử.",
+          "formula": "Cho mô hình chừa một ô: empty khi in = out; full khi (in + 1) mod N = out; sức chứa dùng được = N − 1.",
+          "terms": [{"term": "IPC", "meaning": "Liên lạc giữa các tiến trình."}, {"term": "Blocking receive", "meaning": "Nhận có chặn: bên nhận đợi nếu chưa có thông điệp."}, {"term": "Race condition", "meaning": "Kết quả phụ thuộc thứ tự xen kẽ các thao tác truy cập dữ liệu dùng chung thiếu phối hợp."}],
+          "steps": ["Chọn mô hình bộ nhớ chung hay thông điệp", "Xác định ai tạo và ai tiêu thụ dữ liệu", "Kiểm tra điều kiện đầy/rỗng trước truy cập", "Nêu rõ giả thiết đồng bộ và quy ước bộ đệm"],
+          "pitfall": "counter++ không mặc nhiên là thao tác nguyên tử; chỉ thêm biến đếm chưa đủ bảo đảm không tranh chấp. Không coi mọi send đều phải chờ bên nhận.",
+          "check": "Vòng 6 ô dùng quy ước chừa một ô chứa tối đa mấy phần tử? Đáp: 5.",
+          "interaction": "race"
+        }
+      ],
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong3.pptx", "locator": "Slide 5–10, 14–16: khái niệm, bố trí bộ nhớ, trạng thái và hàng đợi; ch03-states", "kind": "adapted"}, {"file": "502047_NhapmonHedieuhanh_Chuong3.pptx", "locator": "Slide 11, 17–18, 21–27: PCB, context switch, tạo/kết thúc tiến trình; ch03-context-lifecycle", "kind": "adapted"}, {"file": "502047_NhapmonHedieuhanh_Chuong3.pptx", "locator": "Slide 30–42, 49–51: IPC, buffer, race và blocking; ch03-ipc", "kind": "adapted"}],
+      "review": "Biên soạn và tự đối chiếu slide local bản 041701_998; chưa thẩm định độc lập. Giới hạn N−1 chỉ áp dụng cách cài vòng được mô tả; ví dụ tự soạn."
+    },
+    {
+      "id": "ch04", "number": 4, "title": "Tiểu trình và Đồng thời",
+      "summary": "Phân biệt tiểu trình với tiến trình; hiểu đồng thời, song song, ánh xạ luồng và giới hạn tăng tốc.",
+      "scopes": ["midterm", "final"],
+      "objectives": ["Nêu phần riêng và phần chung của các luồng trong cùng tiến trình", "Phân biệt đồng thời với song song", "So sánh many-to-one, one-to-one, many-to-many", "Áp dụng định luật Amdahl với giả thiết lý tưởng", "Hiểu thread pool và join"],
+      "prerequisites": ["ch03-states", "ch03-context-lifecycle", "ch03-ipc"],
+      "sections": [
+        {
+          "id": "ch04-thread", "title": "Nhiều luồng: chung ngôi nhà, riêng việc đang làm",
+          "text": "Luồng hay tiểu trình là một dòng thực thi trong tiến trình. Mỗi luồng có bộ đếm chương trình, thanh ghi và stack riêng để theo dõi việc đang làm. Các luồng cùng tiến trình dùng chung không gian địa chỉ, mã, dữ liệu và nhiều tài nguyên như tệp mở. Nhờ vậy việc trao đổi dữ liệu thuận tiện, tạo luồng thường rẻ hơn tạo tiến trình, và giao diện có thể tiếp tục phản hồi khi việc khác đang chờ. Nhưng dùng chung cũng tạo nguy cơ tranh chấp: hai luồng sửa cùng dữ liệu vẫn phải phối hợp. Luồng không phải bản sao hoàn toàn độc lập của cả tiến trình.",
+          "analogy": "Các bạn cùng một phòng có chung bảng và tủ sách nhưng mỗi bạn có tờ nháp và vị trí đang đọc riêng. Chung phòng giúp hợp tác, không làm bài của mọi người tự động đúng.",
+          "example": "Một luồng tải dữ liệu, một luồng cập nhật giao diện. Chúng có thể dùng chung dữ liệu kết quả nhưng cần quy tắc trao đổi để giao diện không đọc bản đang ghi dở.",
+          "formula": "Quy tắc: riêng mỗi luồng = PC + thanh ghi + stack; chung trong tiến trình = không gian địa chỉ, mã, dữ liệu và tài nguyên của tiến trình.",
+          "terms": [{"term": "Thread", "meaning": "Luồng/tiểu trình: dòng thực thi bên trong tiến trình."}, {"term": "Responsiveness", "meaning": "Khả năng tiếp tục phản hồi dù một phần công việc đang bận hoặc chờ."}],
+          "steps": ["Vẽ ranh giới tiến trình", "Đặt mã và dữ liệu vào vùng chung", "Tạo PC, thanh ghi, stack cho từng luồng", "Đánh dấu dữ liệu chung cần phối hợp"],
+          "pitfall": "Stack riêng không có nghĩa mọi dữ liệu luồng truy cập đều riêng; con trỏ vẫn có thể trỏ đến vùng dữ liệu dùng chung.",
+          "check": "Hai luồng cùng tiến trình có dùng chung một bộ đếm chương trình duy nhất không? Không; mỗi luồng có PC riêng.",
+          "interaction": "race"
+        },
+        {
+          "id": "ch04-concurrency", "title": "Đồng thời chưa chắc song song; Amdahl đặt trần tăng tốc",
+          "text": "Đồng thời nghĩa là nhiều công việc có thể cùng tiến triển trong một khoảng thời gian; trên một lõi, chúng có thể xen kẽ lượt. Song song nghĩa là có công việc thực hiện thật sự cùng thời điểm trên nhiều tài nguyên xử lý. Thêm lõi không tự chia được một chương trình: phải tách công việc, cân bằng tải và xử lý phụ thuộc dữ liệu. Định luật Amdahl mô tả giới hạn lý tưởng khi một phần chương trình bắt buộc tuần tự. Phần tuần tự vẫn tốn thời gian như trước, còn chỉ phần song song được chia cho số lõi. Mô hình giả sử kích thước bài toán cố định, chia tải hoàn hảo và bỏ qua chi phí phối hợp.",
+          "analogy": "Bốn bạn có thể chia nhau tô bốn góc tranh, nhưng nếu phải đợi một bạn pha màu thì thêm người tô không làm thời gian pha màu biến mất.",
+          "example": "Phần tuần tự S = 0,25; phần còn lại 0,75. Dùng N = 2 lõi lý tưởng, thời gian mới bằng 0,25 + 0,75/2 = 0,625 lần ban đầu, nên tăng tốc 1/0,625 = 1,6 lần.",
+          "formula": "Speedup(N) = 1 / [S + (1 − S)/N], với S là tỷ lệ tuần tự của thời gian một lõi. Khi S > 0 và N → ∞, trần lý tưởng = 1/S.",
+          "terms": [{"term": "Concurrency", "meaning": "Đồng thời: nhiều việc cùng tiến triển, có thể bằng xen kẽ."}, {"term": "Parallelism", "meaning": "Song song: nhiều việc thực hiện cùng thời điểm."}, {"term": "Speedup", "meaning": "Thời gian cũ chia thời gian mới, không phải số giây tiết kiệm."}],
+          "steps": ["Đổi phần trăm tuần tự thành số từ 0 đến 1", "Tính phần song song 1 − S", "Chia phần song song cho N", "Cộng phần tuần tự rồi lấy nghịch đảo"],
+          "pitfall": "Không lấy phần song song làm S; không hứa N lõi luôn nhanh N lần hoặc dùng công thức lý tưởng để bảo đảm hiệu năng máy thật.",
+          "check": "Nếu một nửa thời gian bắt buộc tuần tự, tăng vô hạn lõi có vượt 2 lần theo mô hình này không? Không.",
+          "interaction": "cpu"
+        },
+        {
+          "id": "ch04-models", "title": "Luồng người dùng và luồng nhân được nối thế nào?",
+          "text": "Thư viện có thể quản lý luồng người dùng, còn hệ điều hành lập lịch các luồng nhân lên CPU. Many-to-one ánh xạ nhiều luồng người dùng vào một luồng nhân: mô hình này không thể cho các luồng đó chạy song song trên nhiều lõi; một lời gọi hệ thống chặn luồng nhân có thể chặn cả nhóm. One-to-one ánh xạ mỗi luồng người dùng vào một luồng nhân, cho phép nhiều cơ hội chạy song song nhưng tốn tài nguyên quản lý hơn. Many-to-many ghép nhiều luồng người dùng lên nhiều luồng nhân; số và cách ánh xạ tùy mô hình. Đây là các mô hình khái niệm, không phải lời khẳng định mọi thư viện hoặc mọi phiên bản hệ điều hành dùng giống nhau.",
+          "analogy": "Luồng người dùng như học sinh có bài cần nộp, luồng nhân như các cửa tiếp nhận. Nhiều học sinh qua đúng một cửa không thể được xử lý thật sự cùng lúc tại nhiều cửa.",
+          "example": "Ba luồng người dùng cùng ánh xạ vào một luồng nhân vẫn chỉ có một đơn vị đó được nhân đưa lên CPU tại một thời điểm, dù máy có bốn lõi.",
+          "formula": "Quy tắc đọc tên: many-to-one = nhiều U → một K; one-to-one = mỗi U → một K; many-to-many = nhiều U → nhiều K.",
+          "terms": [{"term": "User thread", "meaning": "Luồng được thư viện ở mức người dùng quản lý."}, {"term": "Kernel thread", "meaning": "Luồng được nhân hỗ trợ và lập lịch."}],
+          "steps": ["Đếm luồng người dùng U", "Đếm luồng nhân K mà chúng ánh xạ đến", "Xem có bao nhiêu đơn vị K đủ điều kiện chạy", "Xét thêm số lõi và việc chặn trước khi kết luận song song"],
+          "pitfall": "Nhiều U không đồng nghĩa nhiều K; nhiều K cũng không bảo đảm tất cả đang chạy vì còn phụ thuộc lõi và bộ lập lịch.",
+          "check": "Bốn U → một K là mô hình nào? Đáp: many-to-one."
+        },
+        {
+          "id": "ch04-pool-join", "title": "Tái sử dụng luồng, đợi kết quả và dừng có kiểm soát",
+          "text": "Thread pool tạo một nhóm luồng chờ nhận việc, giúp tránh tạo mới một luồng cho mọi yêu cầu và giới hạn số luồng hoạt động. Công việc và luồng không phải một: một luồng có thể lần lượt làm nhiều công việc. Fork–join chia việc thành các tác vụ rồi đợi chúng hoàn thành để ghép kết quả; chữ fork trong chiến lược này không bắt buộc là lời gọi UNIX tạo tiến trình. Join là đợi luồng hoặc tác vụ thích hợp kết thúc, không phải buộc chạy song song. Hủy trì hoãn cho phép luồng kiểm tra yêu cầu hủy tại điểm phù hợp, thuận lợi hơn cho thu dọn tài nguyên so với dừng bất ngờ. Dữ liệu riêng theo luồng cũng không đồng nghĩa biến cục bộ của đúng một lần gọi hàm.",
+          "analogy": "Một nhóm nhân viên thường trực nhận từng phiếu việc thay vì tuyển người mới mỗi phiếu. Trưởng nhóm chỉ tổng kết khi các phần cần thiết đã nộp đủ, giống join.",
+          "example": "Pool có 2 luồng nhận 10 tác vụ độc lập. Không được kết luận có 10 luồng chạy cùng lúc; các tác vụ còn lại có thể chờ trong hàng đợi.",
+          "formula": "Quy tắc: pool tái sử dụng số luồng hữu hạn; join đợi hoàn thành; yêu cầu hủy không luôn đồng nghĩa luồng đã dừng ngay.",
+          "terms": [{"term": "Thread pool", "meaning": "Nhóm luồng được tái sử dụng để nhận tác vụ."}, {"term": "Join", "meaning": "Đợi luồng hoặc tác vụ liên quan hoàn thành."}],
+          "steps": ["Chia công việc thành tác vụ với đầu vào/đầu ra rõ", "Giao tác vụ cho pool", "Đợi đúng phần kết quả cần thiết", "Thu dọn tài nguyên và xử lý yêu cầu hủy ở điểm phù hợp"],
+          "pitfall": "Không đồng nhất pool size với số tác vụ; không coi join là thao tác gộp mọi bộ nhớ hoặc tự giải quyết tranh chấp.",
+          "check": "Pool 3 luồng có thể xử lý lần lượt 20 tác vụ không? Có; tác vụ không cần có một luồng mới riêng."
+        }
+      ],
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong4.pptx", "locator": "Slide 5–8, 60: thành phần, lợi ích luồng; ch04-thread", "kind": "adapted"}, {"file": "502047_NhapmonHedieuhanh_Chuong4.pptx", "locator": "Slide 9–14: concurrency, parallelism, Amdahl; ch04-concurrency", "kind": "adapted"}, {"file": "502047_NhapmonHedieuhanh_Chuong4.pptx", "locator": "Slide 15–23: user/kernel threads và mô hình ánh xạ; ch04-models", "kind": "adapted"}, {"file": "502047_NhapmonHedieuhanh_Chuong4.pptx", "locator": "Slide 34–39, 54–57: pool, fork–join, cancellation, TLS; ch04-pool-join", "kind": "adapted"}],
+      "review": "Biên soạn và tự đối chiếu slide local bản 041701_998; chưa thẩm định độc lập. Amdahl dùng mô hình lý tưởng; ví dụ và ví von tự soạn."
+    },
+    {
+      "id": "ch05", "number": 5, "title": "Định thời CPU",
+      "summary": "Hiểu hàng đợi sẵn sàng, mục tiêu định thời và quyền thu hồi trước khi tự vẽ lịch FCFS, SJF và RR với giả thiết rõ.",
+      "scopes": ["midterm", "final"],
+      "objectives": ["Phân biệt waiting, turnaround và response", "Phân biệt có và không thu hồi CPU", "Tự vẽ và kiểm tra FCFS/SJF/RR", "Giải thích ưu tiên, starvation và aging"],
+      "prerequisites": ["ch03-states", "ch03-context-lifecycle", "ch04-thread"],
+      "sections": [
+        {
+          "id": "ch05-metrics", "title": "Chọn ai chạy và đo điều gì?",
+          "text": "CPU scheduler chọn đơn vị sẵn sàng để chạy; dispatcher thực hiện chuyển giao, gồm đổi ngữ cảnh và bắt đầu/tiếp tục mã phù hợp. Không thu hồi nghĩa là công việc giữ CPU đến lúc kết thúc hoặc tự chờ, còn có thu hồi cho phép bị lấy CPU trước lúc ấy. Turnaround là thời gian từ đến đến hoàn tất; waiting chỉ đếm lúc nằm ở hàng đợi ready; response đo đến lần được phản hồi đầu, trong bài mô phỏng một CPU dưới đây quy ước là lần đầu được chạy. Với đúng một CPU burst và không I/O, waiting bằng turnaround trừ burst. Nếu có I/O, không được áp dụng công thức rút gọn đó mà quên thời gian chờ I/O.",
+          "analogy": "Đến bệnh viện lúc 8 giờ, lần đầu được gọi lúc 8:10 và về lúc 9 giờ: đợi phản hồi đầu khác tổng thời gian ở đó; thời gian làm xét nghiệm cũng khác thời gian ngồi chờ lượt.",
+          "example": "A đến lúc 2, chạy lần đầu lúc 5, cần 4 đơn vị CPU và hoàn tất lúc 11 do bị xen lượt. Không có I/O: T = 11 − 2 = 9; W = 9 − 4 = 5; R = 5 − 2 = 3.",
+          "formula": "Ký hiệu A = arrival, B = burst, C = completion, F = first start. T = C − A; R = F − A; W = T − B chỉ khi một CPU burst, không I/O. W trung bình = tổng W / số tiến trình.",
+          "terms": [{"term": "Preemptive", "meaning": "Có thu hồi CPU trước khi công việc tự nhường hoặc kết thúc."}, {"term": "Throughput", "meaning": "Số công việc hoàn thành trên một đơn vị thời gian."}],
+          "steps": ["Ghi giả thiết CPU, I/O và chi phí đổi ngữ cảnh", "Vẽ các đoạn chạy và đoạn CPU rỗi", "Đọc F và C cho từng tiến trình", "Tính T, W, R với điều kiện công thức phù hợp"],
+          "pitfall": "Không lấy completion làm turnaround khi arrival khác 0; response không phải lúc hoàn tất; waiting không gồm mọi khoảng không chạy.",
+          "check": "A = 1, F = 4, B = 2, C = 6, không I/O: T = 5, W = 3, R = 3.",
+          "interaction": "cpu"
+        },
+        {
+          "id": "ch05-fcfs-sjf", "title": "FCFS và SJF: chỉ chọn trong các việc đã đến",
+          "text": "FCFS phục vụ theo thứ tự vào hàng đợi sẵn sàng và không thu hồi trong mô hình bài này. Một việc dài ở đầu có thể làm nhiều việc ngắn phải chờ, gọi là hiệu ứng đoàn xe. SJF không thu hồi chọn CPU burst ngắn nhất trong các việc đã đến mỗi khi CPU rảnh. Nếu một việc ngắn đến khi việc khác đang chạy, SJF không thu hồi vẫn chờ; phiên bản có thu hồi xét thời gian còn lại được gọi là SRTF. Burst kế tiếp thường không biết chính xác trong thực tế nên phải dự đoán. Kết luận SJF tối ưu cần đúng điều kiện bài toán, không nên hiểu là luôn tốt nhất cho mọi mục tiêu, mọi tình huống đến và mọi dự đoán.",
+          "analogy": "FCFS như xếp hàng theo lúc đến quầy. SJF như khi quầy rảnh sẽ chọn trong những người đang có mặt người có thủ tục ngắn nhất, chứ không đợi người chưa đến.",
+          "example": "Một CPU, không I/O, chi phí chuyển bằng 0; A(đến 0, burst 5), B(1,2), C(2,1). FCFS: A[0,5), B[5,7), C[7,8), W = (0,4,5), trung bình 3. SJF không thu hồi: A[0,5), C[5,6), B[6,8), W của A,B,C = (0,5,3), trung bình 8/3.",
+          "formula": "FCFS: lấy đầu ready queue. SJF không thu hồi: tại lúc CPU rảnh, chọn argmin B trong các tiến trình đã đến và chưa xong. Hòa: đến trước, rồi thứ tự tên A,B,C.",
+          "terms": [{"term": "CPU burst", "meaning": "Đợt tính toán dùng CPU trước khi chờ I/O hoặc kết thúc."}, {"term": "SRTF", "meaning": "Chọn thời gian CPU còn lại ngắn nhất, có thể thu hồi."}],
+          "steps": ["Đưa vào ready chỉ những việc có arrival ≤ thời điểm hiện tại", "Nếu chưa có việc, đánh dấu CPU rỗi đến lần đến tiếp", "Áp dụng FCFS hoặc chọn burst nhỏ nhất cho SJF", "Với bản không thu hồi, chạy hết burst rồi mới chọn tiếp", "Tính số đo và kiểm tổng thời lượng CPU"],
+          "pitfall": "Không sắp xếp toàn bảng theo burst rồi bỏ qua arrival; không dừng A ở thời điểm 1 trong ví dụ vì đây là SJF không thu hồi.",
+          "check": "Trong ví dụ, C đến lúc 2 có được chen ngang A không? Không; C chỉ được xét khi CPU rảnh lúc 5.",
+          "interaction": "cpu"
+        },
+        {
+          "id": "ch05-rr", "title": "Round Robin: một lượt tối đa q, không phải bắt buộc đủ q",
+          "text": "Round Robin dùng hàng đợi FIFO và lát thời gian q. Mỗi lần lấy đầu hàng, cho chạy tối đa q hoặc đến lúc hết burst nếu sớm hơn. Nếu chưa xong, tiến trình trở về cuối hàng; việc đã xong rời hàng. Bài có arrival cần nêu rõ quy tắc nếu một tiến trình mới đến đúng lúc hết quantum. q quá lớn khiến hành vi gần FCFS; q quá nhỏ có thể tốn nhiều thời gian đổi ngữ cảnh. RR thường giúp chia cơ hội phản hồi nhưng không bảo đảm waiting hay turnaround nhỏ nhất. Các ví dụ dưới đây đều dùng một CPU, không I/O và bỏ qua chi phí chuyển ngữ cảnh.",
+          "analogy": "Chia nhau phát biểu tối đa hai phút: ai nói xong sớm thì nhường ngay, ai chưa xong xuống cuối danh sách. Không bắt cả lớp ngồi chờ cho đủ hai phút nếu bạn đã nói xong.",
+          "example": "Tất cả đến 0 theo thứ tự A,B,C; burst A=5, B=3, C=1; q=2. Lịch: A[0,2), B[2,4), C[4,5), A[5,7), B[7,8), A[8,9). C của A,B,C=(9,8,5); W=(4,5,4); R=(0,2,4). Tổng CPU=9, W trung bình=13/3.",
+          "formula": "Mỗi lượt chạy d = min(q, remaining); remaining mới = remaining cũ − d. Nếu còn việc thì đưa về cuối FIFO. Khi đến đúng biên lượt: ví dụ tự soạn quy ước đưa việc mới vào hàng trước khi xếp lại việc vừa hết lượt.",
+          "terms": [{"term": "Quantum", "meaning": "Giới hạn thời gian CPU của một lượt RR."}, {"term": "Remaining", "meaning": "Thời lượng CPU còn cần, phải cập nhật sau từng lượt."}],
+          "steps": ["Ghi q, thứ tự đến và quy tắc hòa tại biên", "Lấy đầu FIFO và chạy min(q, remaining)", "Ghi công việc mới đến vào hàng theo quy ước", "Nếu việc vừa chạy chưa xong, thêm vào cuối hàng", "Đọc lần chạy đầu và lần hoàn tất, rồi tính R,T,W"],
+          "pitfall": "Không cấp thừa quantum cho burst đã hết; không tính waiting chỉ bằng thời gian trước lần chạy đầu vì RR còn chờ giữa các lượt.",
+          "check": "Trong ví dụ, C chạy 1 đơn vị hay 2? Đáp: 1; nó hoàn tất lúc 5.",
+          "interaction": "cpu"
+        },
+        {
+          "id": "ch05-priority", "title": "Ưu tiên, đói tài nguyên và hàng đợi phản hồi",
+          "text": "Định thời ưu tiên chọn công việc có mức ưu tiên cao nhất trong các việc sẵn sàng. Số nhỏ hay lớn biểu thị ưu tiên cao phải do đề quy định; không có quy ước số duy nhất cho mọi hệ thống. Nếu công việc ưu tiên cao liên tục đến, việc ưu tiên thấp có thể chờ rất lâu, gọi là starvation. Aging nâng dần ưu tiên của việc chờ lâu để giảm nguy cơ đó. Hàng đợi nhiều mức chia nhóm; hàng đợi phản hồi nhiều mức cho phép chuyển nhóm theo các quy tắc như dùng hết quantum hoặc chờ lâu. Nó cần đầy đủ số mức, thuật toán từng mức và điều kiện lên/xuống, không thể chỉ biết tên mà suy ra toàn bộ lịch.",
+          "analogy": "Nếu quầy luôn cho vé đặc biệt đi trước, vé thường có thể chờ mãi. Cho vé chờ lâu tăng dần quyền được gọi giống aging.",
+          "example": "Đề quy định số nhỏ ưu tiên cao. A ưu tiên 1 được xét trước B ưu tiên 4. Nếu B chờ lâu, aging có thể điều chỉnh ưu tiên của B theo chính sách; không cần sửa burst hay giả vờ B đã chạy.",
+          "formula": "Quy tắc: chọn mức ưu tiên cao nhất theo quy ước đã nêu; aging điều chỉnh ưu tiên theo thời gian chờ. Đa mức phản hồi khác đa mức cố định ở khả năng chuyển hàng.",
+          "terms": [{"term": "Starvation", "meaning": "Chờ rất lâu hoặc vô hạn vì liên tục không được chọn."}, {"term": "Aging", "meaning": "Tăng cơ hội được chọn bằng cách cải thiện ưu tiên khi chờ lâu."}],
+          "steps": ["Đọc quy ước hướng ưu tiên", "Chọn trong ready, không chọn việc chưa đến", "Kiểm tra cơ chế có/không thu hồi và cách xử lý hòa", "Xem có chính sách chống starvation hay chuyển hàng không"],
+          "pitfall": "Aging không làm CPU nhanh hơn và không phải tăng burst; tăng số ưu tiên có thể là hạ quyền nếu số nhỏ mới cao.",
+          "check": "Nếu số nhỏ ưu tiên cao, cải thiện ưu tiên từ 5 lên mức 3 nghĩa là tăng hay giảm quyền? Đáp: tăng quyền được chọn."
+        }
+      ],
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong5.pptx", "locator": "Slide 5, 7–12: scheduler, thu hồi, dispatcher, tiêu chí; ch05-metrics", "kind": "adapted"}, {"file": "502047_NhapmonHedieuhanh_Chuong5.pptx", "locator": "Slide 13–21: FCFS, SJF, dự đoán burst và SRTF; ch05-fcfs-sjf", "kind": "adapted"}, {"file": "502047_NhapmonHedieuhanh_Chuong5.pptx", "locator": "Slide 22–25: RR và quantum; ch05-rr", "kind": "adapted"}, {"file": "502047_NhapmonHedieuhanh_Chuong5.pptx", "locator": "Slide 26–32: ưu tiên, aging, các hàng đợi; ch05-priority", "kind": "adapted"}],
+      "review": "Biên soạn và tự đối chiếu slide local bản 041701_998; chưa thẩm định độc lập. Bài FCFS/SJF/RR dùng dữ liệu tự soạn, đã tự tính lại theo giả thiết ghi trong bài; không chép đáp án ví dụ slide."
+    }
+  ],
+  "questions": [
+    {
+      "id": "ch01-q-resource", "chapterId": "ch01", "sectionId": "ch01-role", "scopes": ["midterm", "final"], "priority": 0, "type": "choice",
+      "prompt": "Hai ứng dụng cùng muốn dùng một máy in. Việc nào thể hiện đúng vai trò của hệ điều hành?",
+      "choices": [
+        {"id": "coordinate-access", "text": "Điều phối yêu cầu và kiểm soát quyền sử dụng máy in.", "feedback": "Đúng: hệ điều hành điều phối tài nguyên dùng chung và kiểm soát truy cập."},
+        {"id": "write-all-documents", "text": "Tự viết toàn bộ nội dung tài liệu cho hai ứng dụng.", "feedback": "Sai: tạo nội dung là việc của ứng dụng/người dùng, không phải vai trò quản lý tài nguyên."},
+        {"id": "become-printer-hardware", "text": "Thay thế phần cứng máy in bằng nhân hệ điều hành.", "feedback": "Sai: hệ điều hành quản lý thiết bị, không trở thành cơ cấu in vật lý."},
+        {"id": "unrestricted-device-access", "text": "Cho mỗi ứng dụng tự sửa mọi thanh ghi thiết bị không cần kiểm soát.", "feedback": "Sai: truy cập không kiểm soát có thể gây xung đột và phá bảo vệ."}
+      ],
+      "answer": "coordinate-access", "prerequisites": ["ch01-role"],
+      "formula": "Quy tắc: hệ điều hành là bộ phân phối tài nguyên và chương trình kiểm soát.",
+      "steps": ["Xác định máy in là tài nguyên dùng chung", "Tìm hành động phân phối/kiểm soát thay vì làm thay nội dung ứng dụng"],
+      "explanation": "Hai bên tranh cùng tài nguyên nên cần điều phối và bảo vệ. Nội dung tệp vẫn do ứng dụng/người dùng tạo.",
+      "example": "Hai yêu cầu in có thể được xếp hàng để không trộn trang tùy tiện.",
+      "pitfall": "Đừng đồng nhất hệ điều hành với tất cả phần mềm chạy trên máy.",
+      "check": "Nếu thay máy in bằng thời gian CPU, nhu cầu phân phối có còn không? Có.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong1.pptx", "locator": "Slide 6–9: vai trò điều phối và phân phối tài nguyên; tình huống/câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch01-q-kernel", "chapterId": "ch01", "sectionId": "ch01-role", "scopes": ["midterm", "final"], "priority": 1, "type": "choice",
+      "prompt": "Phát biểu nào phân biệt nhân với ứng dụng đúng nhất?",
+      "choices": [
+        {"id": "kernel-core-browser-app", "text": "Nhân là phần lõi HĐH; trình duyệt là ứng dụng dùng dịch vụ HĐH.", "feedback": "Đúng: phân biệt đúng vai trò nhân và ứng dụng."},
+        {"id": "all-windows-are-kernel", "text": "Mọi chương trình có cửa sổ đều là nhân.", "feedback": "Sai: có cửa sổ chỉ là đặc điểm giao diện, không xác định mã nhân."},
+        {"id": "kernel-is-physical-cpu", "text": "Nhân chính là chip CPU vật lý.", "feedback": "Sai: CPU là phần cứng; nhân là phần mềm."},
+        {"id": "browser-owns-all-memory", "text": "Trình duyệt được quyền quản lý tùy ý toàn bộ RAM của mọi chương trình.", "feedback": "Sai: ứng dụng thông thường bị giới hạn bởi cơ chế quản lý và bảo vệ của HĐH."}
+      ],
+      "answer": "kernel-core-browser-app", "prerequisites": ["ch01-role"],
+      "formula": "Quy tắc: kernel là phần lõi của HĐH, không đồng nghĩa phần cứng hay mọi ứng dụng.",
+      "steps": ["Tách phần cứng khỏi phần mềm", "Tách lõi quản lý tài nguyên khỏi ứng dụng dùng tài nguyên"],
+      "explanation": "Trình duyệt có thể mở nhiều tiến trình nhưng vẫn là ứng dụng, không vì thế trở thành nhân.",
+      "example": "Đóng trình duyệt không đồng nghĩa tắt nhân đang vận hành máy.",
+      "pitfall": "Không dùng việc phần mềm được cài sẵn để kết luận nó thuộc nhân.",
+      "check": "Trình soạn thảo văn bản có phải nhân không? Không.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong1.pptx", "locator": "Slide 7, 11: các thành phần và định nghĩa kernel; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch01-q-timer", "chapterId": "ch01", "sectionId": "ch01-interrupt-mode", "scopes": ["midterm", "final"], "priority": 0, "type": "choice",
+      "prompt": "Vì sao bộ định thời hữu ích khi một chương trình rơi vào vòng lặp vô hạn?",
+      "choices": [
+        {"id": "regain-control", "text": "Nó tạo ngắt để HĐH có cơ hội lấy lại quyền điều khiển CPU.", "feedback": "Đúng: ngắt timer giúp HĐH không phải chỉ chờ ứng dụng tự nhường."},
+        {"id": "repair-loop-automatically", "text": "Nó tự viết lại mã nguồn để sửa vòng lặp.", "feedback": "Sai: timer báo sự kiện thời gian, không tự sửa chương trình."},
+        {"id": "grant-unlimited-privilege", "text": "Nó cho ứng dụng quyền kernel vĩnh viễn.", "feedback": "Sai: timer hỗ trợ kiểm soát, không cấp quyền tùy ý cho ứng dụng."},
+        {"id": "store-every-file", "text": "Nó sao chép toàn bộ tệp sang RAM để vòng lặp kết thúc.", "feedback": "Sai: lưu tệp vào RAM không phải cơ chế lấy lại CPU bằng timer."}
+      ],
+      "answer": "regain-control", "prerequisites": ["ch01-interrupt-mode"],
+      "formula": "Quy tắc: timer hết hạn → ngắt → mã xử lý HĐH có cơ hội chạy.",
+      "steps": ["Nhận ra ứng dụng có thể không tự nhường", "Tìm cơ chế tạo sự kiện ngoài luồng lệnh ứng dụng", "Liên hệ ngắt timer với quyền điều khiển của HĐH"],
+      "explanation": "Hệ điều hành cài timer trước khi giao CPU; khi timer ngắt, hệ thống có cơ hội xử lý và định thời lại theo chính sách.",
+      "example": "Một lượt tính đã hết nhưng chương trình chưa xong; HĐH có thể chọn việc khác.",
+      "pitfall": "Timer không bảo đảm ứng dụng không lỗi; nó hỗ trợ giữ quyền kiểm soát.",
+      "check": "Ứng dụng có nên được tự vô hiệu hóa timer tùy ý không? Không.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong1.pptx", "locator": "Slide 34–36: hai chế độ và timer; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch01-q-interrupt", "chapterId": "ch01", "sectionId": "ch01-interrupt-mode", "scopes": ["midterm", "final"], "priority": 1, "type": "choice",
+      "prompt": "Khi xử lý ngắt rồi muốn tiếp tục công việc bị ngắt, vì sao phải lưu trạng thái CPU cần thiết?",
+      "choices": [
+        {"id": "resume-correct-location", "text": "Để có thể khôi phục vị trí lệnh và dữ liệu thanh ghi phù hợp.", "feedback": "Đúng: trạng thái giúp tiếp tục đúng việc, không làm mất ngữ cảnh đang thực hiện."},
+        {"id": "erase-program", "text": "Để xóa chương trình và bắt đầu lại từ đầu sau mọi ngắt.", "feedback": "Sai: ngắt thường cho phép tiếp tục, không bắt buộc khởi động lại toàn chương trình."},
+        {"id": "make-ram-permanent", "text": "Để RAM trở thành bộ nhớ không mất dữ liệu khi mất điện.", "feedback": "Sai: lưu trạng thái không thay đổi tính chất vật lý của RAM."},
+        {"id": "always-create-child", "text": "Để mọi ngắt tạo ra một tiến trình con mới.", "feedback": "Sai: xử lý ngắt không mặc nhiên tạo tiến trình."}
+      ],
+      "answer": "resume-correct-location", "prerequisites": ["ch01-interrupt-mode"],
+      "formula": "Quy tắc: lưu thông tin cần thiết trước xử lý; khôi phục phù hợp khi tiếp tục.",
+      "steps": ["Xác định công việc bị gián đoạn đang có vị trí và giá trị tạm", "Chọn lý do giữ được những thông tin đó sau khi xử lý ngắt"],
+      "explanation": "Nếu không giữ vị trí lệnh và trạng thái cần thiết, mã xử lý có thể làm mất thông tin để tiếp tục đúng.",
+      "example": "Đánh dấu trang trước khi tạm dừng đọc giúp quay lại đúng chỗ.",
+      "pitfall": "Một lần xử lý ngắt không nhất thiết là chuyển sang tiến trình khác.",
+      "check": "Lưu trạng thái có đồng nghĩa sao lưu mọi tệp ra SSD không? Không.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong1.pptx", "locator": "Slide 15, 17: lưu trạng thái khi xử lý ngắt; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch01-q-cache", "chapterId": "ch01", "sectionId": "ch01-storage", "scopes": ["midterm", "final"], "priority": 1, "type": "choice",
+      "prompt": "Mô tả nào đúng về cache?",
+      "choices": [
+        {"id": "fast-copy", "text": "Giữ bản sao dữ liệu ở tầng nhanh hơn để giảm thời gian truy cập.", "feedback": "Đúng: đây là ý tưởng cốt lõi của caching."},
+        {"id": "unlimited-primary-store", "text": "Là nơi lưu mọi dữ liệu với dung lượng luôn lớn nhất.", "feedback": "Sai: cache thường nhỏ hơn tầng được cache và không chứa mọi dữ liệu."},
+        {"id": "remove-consistency-needs", "text": "Có cache thì không bao giờ cần kiểm tra tính nhất quán bản sao.", "feedback": "Sai: nhiều bản sao có thể gây vấn đề dữ liệu cũ, cần quản lý nhất quán."},
+        {"id": "always-hardware-printer", "text": "Luôn là tên của một bộ phận cơ học trong máy in.", "feedback": "Sai: caching là nguyên lý dùng ở nhiều tầng phần cứng và phần mềm."}
+      ],
+      "answer": "fast-copy", "prerequisites": ["ch01-storage"],
+      "formula": "Quy tắc cache: tìm ở tầng nhanh trước; nếu thiếu, lấy dữ liệu từ tầng sau.",
+      "steps": ["Tìm mục tiêu giảm thời gian truy cập", "Phân biệt bản sao nhanh với nơi lưu trữ toàn bộ dữ liệu", "Không bỏ qua yêu cầu nhất quán"],
+      "explanation": "Cache đổi một phần dung lượng và công quản lý bản sao lấy cơ hội truy cập nhanh hơn.",
+      "example": "Dữ liệu vừa đọc có thể được dùng lại từ RAM thay vì đọc ổ lưu trữ thêm lần nữa.",
+      "pitfall": "Nhanh hơn không đồng nghĩa lớn hơn hoặc luôn đúng nếu bản sao bị cũ.",
+      "check": "Cache miss nghĩa là không có dữ liệu trong cache, không phải dữ liệu chắc chắn không tồn tại.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong1.pptx", "locator": "Slide 26, 42–44: caching và nhất quán bản sao; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch01-q-byte", "chapterId": "ch01", "sectionId": "ch01-storage", "scopes": ["midterm", "final"], "priority": 2, "type": "short",
+      "prompt": "Một byte bằng bao nhiêu bit? Chỉ nhập số nguyên, không ghi đơn vị.",
+      "answer": "8", "prerequisites": ["ch01-storage"],
+      "formula": "1 byte = 8 bit.",
+      "steps": ["Nhận diện byte là đơn vị nhóm các bit", "Áp dụng định nghĩa một byte gồm 8 bit", "Nhập 8"],
+      "explanation": "Byte gồm 8 bit, mỗi bit nhận 0 hoặc 1. Câu này không yêu cầu đổi KB/KiB.",
+      "example": "2 byte = 16 bit.",
+      "pitfall": "Không nhầm chữ B (byte) với b (bit).",
+      "check": "8 bit chia 8 bằng 1 byte.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong1.pptx", "locator": "Slide 25: định nghĩa bit và byte; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch02-q-interface", "chapterId": "ch02", "sectionId": "ch02-services", "scopes": ["midterm", "final"], "priority": 1, "type": "choice",
+      "prompt": "Lan tạo thư mục bằng nút bấm; Minh tạo thư mục bằng dòng lệnh. Kết luận nào hợp lý?",
+      "choices": [
+        {"id": "different-interface-same-service", "text": "Khác giao diện, nhưng có thể cùng sử dụng dịch vụ quản lý tệp của HĐH.", "feedback": "Đúng: GUI và CLI có thể dẫn đến cùng nhóm dịch vụ."},
+        {"id": "cli-has-no-os", "text": "Dùng dòng lệnh chứng tỏ máy Minh không có HĐH.", "feedback": "Sai: CLI là một kiểu giao diện với hệ thống, không phải bằng chứng thiếu HĐH."},
+        {"id": "gui-bypasses-permission", "text": "Dùng nút bấm luôn bỏ qua kiểm tra quyền.", "feedback": "Sai: kiểm tra quyền vẫn cần dù yêu cầu đến từ GUI."},
+        {"id": "shell-must-be-kernel", "text": "Mọi shell bắt buộc chạy hoàn toàn trong nhân.", "feedback": "Sai: shell có thể là chương trình hệ thống ngoài nhân."}
+      ],
+      "answer": "different-interface-same-service", "prerequisites": ["ch02-services"],
+      "formula": "Quy tắc: giao diện là cách yêu cầu; dịch vụ là công việc được cung cấp.",
+      "steps": ["Nhận diện thao tác cần làm đều là tạo thư mục", "Nhận diện nút bấm và dòng lệnh là hai cách giao tiếp", "Giữ nguyên yêu cầu kiểm tra quyền"],
+      "explanation": "Thay giao diện không làm nhu cầu quản lý tệp hoặc bảo vệ biến mất.",
+      "example": "Đổi tên tệp cũng có thể thực hiện bằng GUI hoặc CLI.",
+      "pitfall": "Không phân loại phần mềm dựa duy nhất vào có cửa sổ hay không.",
+      "check": "Hai giao diện khác nhau có nhất thiết hai hệ điều hành khác nhau không? Không.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong2.pptx", "locator": "Slide 5, 9–12: dịch vụ và giao diện; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch02-q-daemon", "chapterId": "ch02", "sectionId": "ch02-services", "scopes": ["midterm", "final"], "priority": 2, "type": "choice",
+      "prompt": "Một chương trình dịch vụ chạy nền từ lúc khởi động. Chỉ từ thông tin đó, có thể nói gì?",
+      "choices": [
+        {"id": "background-not-necessarily-kernel", "text": "Nó có thể là dịch vụ nền ở không gian người dùng; chưa đủ để gọi là mã nhân.", "feedback": "Đúng: chạy nền và chạy từ lúc boot không đồng nghĩa chạy trong kernel."},
+        {"id": "must-be-kernel", "text": "Chắc chắn là nhân vì chạy từ lúc khởi động.", "feedback": "Sai: nhiều daemon được khởi động sớm nhưng chạy ở user space."},
+        {"id": "must-have-window", "text": "Chắc chắn có cửa sổ đang hiển thị.", "feedback": "Sai: dịch vụ nền không cần có giao diện cửa sổ."},
+        {"id": "cannot-use-system-call", "text": "Không thể dùng lời gọi hệ thống.", "feedback": "Sai: chương trình user space vẫn dùng dịch vụ nhân qua giao diện quy định."}
+      ],
+      "answer": "background-not-necessarily-kernel", "prerequisites": ["ch02-services", "ch01-interrupt-mode"],
+      "formula": "Quy tắc: thời điểm khởi chạy và việc chạy nền không quyết định user space hay kernel space.",
+      "steps": ["Tách thời điểm chạy khỏi chế độ/quyền chạy", "Chỉ kết luận điều được dữ kiện hỗ trợ"],
+      "explanation": "Slide phân biệt dịch vụ nền chạy trong ngữ cảnh người dùng với mã nhân; cần thêm thông tin mới biết một thành phần cụ thể chạy ở đâu.",
+      "example": "Một dịch vụ in nền có thể nhận yêu cầu rồi nhờ nhân làm I/O.",
+      "pitfall": "Không suy từ 'system service' ra 'mọi lệnh đều chạy kernel mode'.",
+      "check": "Có thể có chương trình hệ thống ngoài nhân không? Có.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong2.pptx", "locator": "Slide 29–32: system programs và background services; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch02-q-api", "chapterId": "ch02", "sectionId": "ch02-syscalls", "scopes": ["midterm", "final"], "priority": 0, "type": "choice",
+      "prompt": "Nhận định nào đúng về API thư viện và lời gọi hệ thống?",
+      "choices": [
+        {"id": "library-may-request-kernel", "text": "Hàm thư viện có thể xử lý ở user space rồi yêu cầu dịch vụ nhân khi cần.", "feedback": "Đúng: API có thể che giấu chi tiết và kết hợp nhiều thao tác trước khi gọi nhân."},
+        {"id": "one-api-always-one-call", "text": "Mỗi lần gọi bất kỳ API nào luôn tạo đúng một system call.", "feedback": "Sai: không có ánh xạ một-một bắt buộc; thư viện có thể đệm hoặc xử lý không cần nhân."},
+        {"id": "system-call-is-mouse", "text": "System call chính là một cú nhấp chuột, không dùng được trong mã.", "feedback": "Sai: system call là giao diện lập trình yêu cầu dịch vụ HĐH."},
+        {"id": "caller-edits-kernel-table", "text": "Ứng dụng phải tự sửa bảng hàm trong nhân trước mỗi yêu cầu.", "feedback": "Sai: ứng dụng tuân giao diện; không tùy tiện sửa bảng xử lý của nhân."}
+      ],
+      "answer": "library-may-request-kernel", "prerequisites": ["ch02-syscalls"],
+      "formula": "Quy tắc: ứng dụng → API/thư viện → giao diện system call khi cần → nhân.",
+      "steps": ["Phân biệt giao diện lập trình với cơ chế vào nhân", "Loại khẳng định ánh xạ bắt buộc một-một", "Giữ ranh giới quyền của ứng dụng"],
+      "explanation": "API giúp người viết chương trình không phải biết chi tiết cài đặt từng dịch vụ nhân. Một lời gọi API có thể không, có một hoặc có nhiều yêu cầu hệ thống.",
+      "example": "Xuất dữ liệu có đệm có thể gom nhiều thao tác trước khi ghi ra thiết bị.",
+      "pitfall": "Không lấy tên hàm quen thuộc làm bằng chứng nó luôn là system call trực tiếp.",
+      "check": "Một hàm chỉ tính toán trên dữ liệu sẵn có có bắt buộc vào nhân không? Không.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong2.pptx", "locator": "Slide 14, 17–18, 26: API, system call và thư viện C; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch02-q-loader", "chapterId": "ch02", "sectionId": "ch02-syscalls", "scopes": ["midterm", "final"], "priority": 1, "type": "choice",
+      "prompt": "Trong chuỗi chuẩn bị chạy chương trình, cặp mô tả nào đúng?",
+      "choices": [
+        {"id": "link-combine-load-memory", "text": "Linker kết hợp các tệp đối tượng; loader đưa chương trình vào bộ nhớ để chạy.", "feedback": "Đúng: phân biệt đúng hai vai trò liên kết và nạp."},
+        {"id": "link-mouse-load-source", "text": "Linker quản lý chuột; loader viết mã nguồn.", "feedback": "Sai: đây không phải vai trò liên kết và nạp chương trình."},
+        {"id": "link-memory-load-combine", "text": "Linker chỉ nạp vào RAM; loader chỉ ghép các tệp đối tượng thành tệp thực thi.", "feedback": "Sai: đã đảo hai vai trò chính trong mô hình bài học."},
+        {"id": "both-kill-process", "text": "Cả hai chỉ có nhiệm vụ hủy tiến trình.", "feedback": "Sai: chúng chuẩn bị chương trình thực thi, không chỉ kết thúc tiến trình."}
+      ],
+      "answer": "link-combine-load-memory", "prerequisites": ["ch02-syscalls", "ch01-storage"],
+      "formula": "Chuỗi điển hình: object files → linker → executable → loader → bộ nhớ/thực thi.",
+      "steps": ["Tìm bước ghép các phần mã", "Tìm bước đưa chương trình vào bộ nhớ", "Ghép tên linker và loader đúng vai trò"],
+      "explanation": "Liên kết tạo hoặc hoàn thiện các liên hệ giữa phần mã; nạp chuẩn bị ảnh chương trình trong bộ nhớ. Liên kết động có thể làm một phần liên kết diễn ra muộn hơn.",
+      "example": "Hai tệp đối tượng chứa hàm chính và hàm hỗ trợ cần được liên kết với nhau.",
+      "pitfall": "Không tuyệt đối hóa rằng mọi thư viện đều đã được chép vào executable trước lúc chạy.",
+      "check": "Đưa executable từ lưu trữ vào bộ nhớ thuộc vai trò loader.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong2.pptx", "locator": "Slide 33–34: Linkers and Loaders; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch02-q-policy", "chapterId": "ch02", "sectionId": "ch02-structure", "scopes": ["midterm", "final"], "priority": 0, "type": "choice",
+      "prompt": "Một hệ thống giữ nguyên công cụ timer nhưng đổi thời lượng lượt từ 10 thành 15 đơn vị. Phần thay đổi được mô tả là gì?",
+      "choices": [
+        {"id": "policy-change", "text": "Chính sách về thời lượng một lượt.", "feedback": "Đúng: quyết định cấp bao lâu là chính sách; timer vẫn là cơ chế hỗ trợ."},
+        {"id": "replace-cpu-chip", "text": "Bắt buộc đã thay chip CPU vật lý.", "feedback": "Sai: đổi tham số chính sách không chứng minh đổi phần cứng."},
+        {"id": "new-memory-type", "text": "RAM đã chuyển thành SSD.", "feedback": "Sai: loại lưu trữ không liên quan trực tiếp đến thay đổi này."},
+        {"id": "kernel-becomes-browser", "text": "Nhân đã trở thành trình duyệt.", "feedback": "Sai: thay thời lượng lượt không thay vai trò phần mềm như vậy."}
+      ],
+      "answer": "policy-change", "prerequisites": ["ch02-structure", "ch01-interrupt-mode"],
+      "formula": "Quy tắc: policy quyết định điều gì; mechanism cung cấp cách thực hiện.",
+      "steps": ["Xác định công cụ vẫn giữ nguyên", "Xác định quyết định lượng thời gian đã đổi", "Gọi thay đổi đó là chính sách"],
+      "explanation": "Tách chính sách khỏi cơ chế cho phép đổi quy tắc cấp lượt mà tái sử dụng cơ chế timer.",
+      "example": "Đổi giới hạn sử dụng phòng học nhưng vẫn dùng cùng đồng hồ.",
+      "pitfall": "Không nhầm giá trị cấu hình của quy tắc với toàn bộ cơ chế phần cứng.",
+      "check": "Thiết bị tạo ngắt định kỳ là ví dụ cơ chế; chọn độ dài lượt là chính sách.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong2.pptx", "locator": "Slide 37: Policy and Mechanism; dữ liệu thời lượng/câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch02-q-microkernel", "chapterId": "ch02", "sectionId": "ch02-structure", "scopes": ["midterm", "final"], "priority": 1, "type": "choice",
+      "prompt": "Mô tả nào phù hợp nhất với cách tiếp cận vi nhân?",
+      "choices": [
+        {"id": "small-core-message-services", "text": "Giữ lõi nhỏ, chuyển nhiều dịch vụ ra user space và liên lạc qua thông điệp.", "feedback": "Đúng: đây là hướng tổ chức được mô tả cho microkernel."},
+        {"id": "all-apps-inside-kernel", "text": "Bắt mọi ứng dụng chạy hoàn toàn trong kernel mode.", "feedback": "Sai: vi nhân không biến mọi ứng dụng thành mã nhân."},
+        {"id": "no-communication-cost", "text": "Bảo đảm chi phí liên lạc luôn bằng không.", "feedback": "Sai: trao đổi user/kernel có thể thêm chi phí."},
+        {"id": "modules-equal-user-space", "text": "Bất cứ kernel module nào cũng mặc nhiên nằm ngoài không gian nhân.", "feedback": "Sai: mô-đun nhân có thể được nạp và chạy trong không gian nhân."}
+      ],
+      "answer": "small-core-message-services", "prerequisites": ["ch02-structure"],
+      "formula": "Quy tắc: vi nhân ưu tiên lõi nhỏ và tách dịch vụ; phải cân nhắc chi phí liên lạc.",
+      "steps": ["Tìm vị trí các dịch vụ", "Tìm cách chúng liên lạc", "Loại khẳng định tuyệt đối không có chi phí"],
+      "explanation": "Đưa dịch vụ ra user space có thể hỗ trợ tách biệt và mở rộng, nhưng cần cơ chế trao đổi thông tin giữa các thành phần.",
+      "example": "Một dịch vụ ngoài nhân gửi thông điệp để yêu cầu thành phần khác xử lý.",
+      "pitfall": "Tên mô-đun không đủ để kết luận đó là kiến trúc vi nhân.",
+      "check": "Nhân đơn khối có mô-đun có tự động trở thành vi nhân không? Không.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong2.pptx", "locator": "Slide 40–47: monolithic, microkernel, modules và hybrid; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch03-q-ready", "chapterId": "ch03", "sectionId": "ch03-states", "scopes": ["midterm", "final"], "priority": 0, "type": "choice",
+      "prompt": "A đã có đủ dữ liệu và có thể chạy, nhưng CPU đang được cấp cho B. Trong mô hình ba trạng thái chính, A đang ở đâu?",
+      "choices": [
+        {"id": "ready", "text": "Ready: sẵn sàng, chờ được cấp CPU.", "feedback": "Đúng: A không chờ I/O nữa mà chỉ thiếu lượt CPU."},
+        {"id": "waiting-io", "text": "Waiting: vẫn phải đợi I/O hoàn tất.", "feedback": "Sai: đề nói A đã có đủ dữ liệu, không còn chờ sự kiện I/O."},
+        {"id": "running", "text": "Running: đang thực hiện lệnh trên CPU.", "feedback": "Sai: CPU đang cấp cho B, A chưa chạy."},
+        {"id": "terminated", "text": "Terminated: đã kết thúc.", "feedback": "Sai: A còn việc có thể thực hiện nên chưa kết thúc."}
+      ],
+      "answer": "ready", "prerequisites": ["ch03-states"],
+      "formula": "Quy tắc: đủ điều kiện chạy nhưng chờ CPU = ready; chờ sự kiện = waiting.",
+      "steps": ["Kiểm A có đang dùng CPU không: không", "Kiểm A có còn chờ sự kiện không: không", "Chọn ready"],
+      "explanation": "Từ 'chờ' trong đời thường chưa đủ. Trong mô hình, phải phân biệt chờ CPU và chờ sự kiện.",
+      "example": "I/O của A xong khi B còn chạy: A vào ready queue.",
+      "pitfall": "Không chọn waiting chỉ vì câu có từ 'chờ'.",
+      "check": "Nếu A lại yêu cầu đọc dữ liệu chưa về thì chuyển waiting.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong3.pptx", "locator": "Slide 9–10, 14–16: trạng thái và hàng đợi; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch03-q-process", "chapterId": "ch03", "sectionId": "ch03-states", "scopes": ["midterm", "final"], "priority": 1, "type": "choice",
+      "prompt": "Hai lần chạy độc lập cùng một tệp chương trình. Kết luận nào đúng?",
+      "choices": [
+        {"id": "multiple-processes-one-program", "text": "Có thể tạo hai tiến trình, mỗi tiến trình có trạng thái thực thi riêng.", "feedback": "Đúng: một chương trình có thể tương ứng nhiều lần thực thi khác nhau."},
+        {"id": "one-file-one-process-forever", "text": "Một tệp chương trình chỉ có thể có đúng một tiến trình trong mọi trường hợp.", "feedback": "Sai: tệp mã không giới hạn như vậy số lần thực thi."},
+        {"id": "program-is-cpu", "text": "Tệp chương trình là CPU vật lý.", "feedback": "Sai: chương trình là mã, CPU là phần cứng thực hiện mã."},
+        {"id": "process-has-no-state", "text": "Tiến trình không có bộ đếm chương trình hay dữ liệu đang dùng.", "feedback": "Sai: trạng thái hoạt động là phần quan trọng của tiến trình."}
+      ],
+      "answer": "multiple-processes-one-program", "prerequisites": ["ch03-states"],
+      "formula": "Quy tắc: chương trình là thực thể thụ động; tiến trình là một thực thể đang thực thi.",
+      "steps": ["Tách tệp mã khỏi lần thực thi", "Theo dõi trạng thái của từng lần chạy độc lập"],
+      "explanation": "Cùng mã không đồng nghĩa cùng hồ sơ tiến trình. Mỗi lần chạy có thể ở vị trí lệnh và trạng thái khác nhau.",
+      "example": "Hai người dùng chạy cùng công cụ nhưng xử lý hai dữ liệu đầu vào khác nhau.",
+      "pitfall": "Không đếm tiến trình chỉ bằng số tên tệp thực thi khác nhau.",
+      "check": "Một chương trình nằm trên đĩa nhưng chưa chạy chưa phải chính một lần thực thi hoạt động.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong3.pptx", "locator": "Slide 5–6: program và process; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch03-q-context", "chapterId": "ch03", "sectionId": "ch03-context-lifecycle", "scopes": ["midterm", "final"], "priority": 0, "type": "choice",
+      "prompt": "Khi CPU chuyển từ tiến trình A sang B, thao tác nào cốt lõi của context switch?",
+      "choices": [
+        {"id": "save-a-restore-b", "text": "Lưu ngữ cảnh A và nạp ngữ cảnh đã lưu của B.", "feedback": "Đúng: đây là cách bảo toàn việc dang dở và tiếp tục đúng tiến trình."},
+        {"id": "restart-all-programs", "text": "Khởi động lại mọi chương trình từ lệnh đầu tiên.", "feedback": "Sai: chuyển ngữ cảnh nhằm tiếp tục, không phải khởi động lại tất cả."},
+        {"id": "merge-all-registers", "text": "Cộng mọi thanh ghi A với B rồi dùng chung kết quả.", "feedback": "Sai: mỗi tiến trình cần trạng thái đúng của nó, không trộn số liệu tùy ý."},
+        {"id": "erase-pcb", "text": "Xóa cả hai PCB để tránh lưu trạng thái.", "feedback": "Sai: PCB chứa thông tin quản lý và ngữ cảnh cần giữ."}
+      ],
+      "answer": "save-a-restore-b", "prerequisites": ["ch03-context-lifecycle"],
+      "formula": "Context switch = save(old context) + restore(new context); chi phí chuyển không phải CPU burst hữu ích của ứng dụng.",
+      "steps": ["Xác định trạng thái của A cần giữ", "Xác định trạng thái B cần được khôi phục", "Phân biệt thời gian chuyển với thời gian chạy mã ứng dụng"],
+      "explanation": "B không được dùng nhầm vị trí lệnh hay thanh ghi đang thuộc A; A cần trạng thái để có thể quay lại sau.",
+      "example": "Giữ trang sách A và mở đúng trang sách B thay vì đọc B từ đầu.",
+      "pitfall": "Không giả định context switch miễn phí trong bài thật; chỉ bỏ qua nếu đề cho phép.",
+      "check": "Nếu đề có phí chuyển 1 đơn vị thì cần cộng vào trục thời gian theo quy ước đề.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong3.pptx", "locator": "Slide 11, 17–18: PCB và context switch; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch03-q-exec", "chapterId": "ch03", "sectionId": "ch03-context-lifecycle", "scopes": ["midterm", "final"], "priority": 1, "type": "choice",
+      "prompt": "Trong mô hình UNIX đang học, tiến trình muốn thay ảnh chương trình của chính nó bằng chương trình khác. Lời gọi nào phù hợp?",
+      "choices": [
+        {"id": "exec-replace", "text": "exec.", "feedback": "Đúng: exec thành công thay ảnh chương trình của tiến trình gọi."},
+        {"id": "fork-create", "text": "fork, vì chỉ fork mới thay ảnh mà không tạo con.", "feedback": "Sai: fork tạo tiến trình con; phần mô tả đã đảo vai trò."},
+        {"id": "wait-reap", "text": "wait, vì wait nạp mã mới vào chính nó.", "feedback": "Sai: wait dùng để chờ/thu trạng thái con, không thay chương trình."},
+        {"id": "exit-terminate", "text": "exit, vì exit tiếp tục bằng ảnh chương trình mới.", "feedback": "Sai: exit kết thúc tiến trình, không thực hiện vai trò exec."}
+      ],
+      "answer": "exec-replace", "prerequisites": ["ch03-context-lifecycle", "ch02-syscalls"],
+      "formula": "Quy tắc UNIX: fork tạo con; exec thay ảnh chương trình; wait thu trạng thái con; exit kết thúc.",
+      "steps": ["Tìm động từ trong đề: thay, không phải tạo thêm", "Ghép với exec", "Phân biệt với fork/wait/exit"],
+      "explanation": "exec và fork thường đi cùng trong shell nhưng không phải một thao tác: tiến trình con sau fork có thể dùng exec để chạy mã mới.",
+      "example": "Shell fork một con; con exec công cụ cần chạy.",
+      "pitfall": "Không nói exec thành công tự tăng số tiến trình thêm một.",
+      "check": "Tạo con mới thuộc fork, không phải vai trò trực tiếp của exec.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong3.pptx", "locator": "Slide 21–22, 26–27: tạo, thay chương trình, chờ và kết thúc; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch03-q-ipc", "chapterId": "ch03", "sectionId": "ch03-ipc", "scopes": ["midterm", "final"], "priority": 1, "type": "choice",
+      "prompt": "Hai tiến trình đọc/ghi một vùng bộ nhớ được chia sẻ. Nhận định nào đúng?",
+      "choices": [
+        {"id": "shared-memory-needs-coordination", "text": "Đây là IPC qua bộ nhớ dùng chung và vẫn cần phối hợp truy cập.", "feedback": "Đúng: chia sẻ vùng nhớ không tự bảo đảm đúng thứ tự đọc/ghi."},
+        {"id": "shared-means-race-free", "text": "Đã chia sẻ thì mọi phép tăng biến đếm đều tự nguyên tử.", "feedback": "Sai: counter++ có thể gồm nhiều bước, tạo khả năng xen kẽ sai."},
+        {"id": "must-be-message-only", "text": "Chắc chắn chỉ là truyền thông điệp, không hề có dữ liệu chung.", "feedback": "Sai: đề mô tả trực tiếp vùng bộ nhớ chung."},
+        {"id": "os-never-involved", "text": "HĐH không bao giờ có vai trò thiết lập hoặc bảo vệ vùng nhớ ấy.", "feedback": "Sai: việc trao đổi sau thiết lập có thể do tiến trình thực hiện, nhưng thiết lập/bảo vệ vẫn có thể cần HĐH."}
+      ],
+      "answer": "shared-memory-needs-coordination", "prerequisites": ["ch03-ipc"],
+      "formula": "Quy tắc: cùng vùng dữ liệu ≠ tự động đồng bộ; phép đọc–sửa–ghi không mặc nhiên nguyên tử.",
+      "steps": ["Nhận diện các bên dùng chung địa chỉ dữ liệu", "Xem có thao tác đồng thời hoặc xen kẽ lên cùng biến", "Yêu cầu cơ chế phối hợp thay vì mặc định an toàn"],
+      "explanation": "Một bên có thể đọc giá trị cũ hoặc ghi đè kết quả bên kia nếu truy cập không được phối hợp phù hợp.",
+      "example": "Hai bên cùng đọc x=0, mỗi bên tính 1 rồi cùng ghi 1; hai lần tăng có thể chỉ còn 1.",
+      "pitfall": "Ví dụ xen kẽ minh họa nguy cơ, không thay thế chứng minh đúng của một cơ chế đồng bộ cụ thể.",
+      "check": "Truyền thông điệp và bộ nhớ chung là hai mô hình IPC khác nhau.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong3.pptx", "locator": "Slide 30–33, 37–42: IPC và race condition; câu hỏi/tình huống tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch03-q-buffer", "chapterId": "ch03", "sectionId": "ch03-ipc", "scopes": ["midterm", "final"], "priority": 2, "type": "short",
+      "prompt": "Vòng 8 ô dùng đúng quy ước rỗng khi in=out, đầy khi (in+1) mod 8=out và chừa một ô. Chứa tối đa bao nhiêu phần tử? Chỉ nhập số nguyên.",
+      "answer": "7", "prerequisites": ["ch03-ipc"],
+      "formula": "Sức chứa dùng được = N − 1 trong mô hình chừa một ô.",
+      "steps": ["Đọc N = 8", "Xác nhận đề dùng quy ước chừa một ô", "Tính 8 − 1 = 7"],
+      "explanation": "Một ô được để trống để phân biệt trường hợp rỗng và đầy khi chỉ dùng hai chỉ số theo quy ước đã cho.",
+      "example": "Cùng quy ước, vòng 5 ô dùng tối đa 4 ô.",
+      "pitfall": "Không tổng quát N−1 cho mọi thiết kế buffer; thiết kế dùng thêm trạng thái và đồng bộ phù hợp có thể tận dụng đủ N ô.",
+      "check": "7 phần tử dùng 7 trong 8 ô, còn đúng 1 ô trống.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong3.pptx", "locator": "Slide 34–36: vòng in/out dùng N−1 phần tử; N và câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch04-q-private", "chapterId": "ch04", "sectionId": "ch04-thread", "scopes": ["midterm", "final"], "priority": 0, "type": "choice",
+      "prompt": "Trong mô hình luồng cùng tiến trình, nhóm nào là trạng thái riêng của mỗi luồng?",
+      "choices": [
+        {"id": "pc-registers-stack", "text": "Bộ đếm chương trình, thanh ghi và stack.", "feedback": "Đúng: mỗi luồng cần vị trí thực thi và trạng thái lời gọi riêng."},
+        {"id": "all-code-all-global-files", "text": "Toàn bộ mã, mọi dữ liệu toàn cục và mọi tệp mở đều bắt buộc sao chép riêng.", "feedback": "Sai: các luồng trong tiến trình chia sẻ mã, dữ liệu và nhiều tài nguyên của tiến trình."},
+        {"id": "one-shared-pc", "text": "Tất cả luồng chỉ có một PC chung nên không thể ở hai vị trí mã khác nhau.", "feedback": "Sai: mỗi luồng có PC riêng."},
+        {"id": "no-state", "text": "Luồng không có trạng thái thực thi nào.", "feedback": "Sai: không có trạng thái thì không thể lưu và tiếp tục riêng từng luồng."}
+      ],
+      "answer": "pc-registers-stack", "prerequisites": ["ch04-thread", "ch03-context-lifecycle"],
+      "formula": "Quy tắc: riêng từng thread = PC + thanh ghi + stack; nhiều tài nguyên tiến trình được chia sẻ.",
+      "steps": ["Xác định thông tin cần để một dòng thực thi tiếp tục", "Phân biệt nó với mã và dữ liệu chung trong cùng tiến trình"],
+      "explanation": "Các luồng có thể đang thực hiện những hàm khác nhau nên cần vị trí lệnh và stack riêng.",
+      "example": "Luồng giao diện đang nhận sự kiện, luồng khác đang xử lý dữ liệu.",
+      "pitfall": "Stack riêng không ngăn luồng truy cập dữ liệu chung qua con trỏ.",
+      "check": "Dữ liệu toàn cục có thể cần đồng bộ vì được nhiều luồng dùng chung.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong4.pptx", "locator": "Slide 6, 8, 60: các thành phần và tài nguyên luồng; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch04-q-concurrent", "chapterId": "ch04", "sectionId": "ch04-concurrency", "scopes": ["midterm", "final"], "priority": 0, "type": "choice",
+      "prompt": "Một lõi CPU lần lượt chạy A, B, A, B để cả hai cùng tiến triển. Theo mô hình một luồng lệnh tại một thời điểm, đây là gì?",
+      "choices": [
+        {"id": "concurrent-interleaving", "text": "Đồng thời bằng xen kẽ, chưa phải A và B chạy song song thực sự.", "feedback": "Đúng: nhiều việc cùng tiến triển qua thời gian nhưng không cùng thực hiện tại một thời điểm trên lõi đó."},
+        {"id": "two-cores-proven", "text": "Bằng chứng chắc chắn máy có hai lõi.", "feedback": "Sai: chính đề cho một lõi và mô tả đổi lượt."},
+        {"id": "parallel-same-instant", "text": "A và B chắc chắn thực hiện lệnh cùng một thời điểm trên hai lõi.", "feedback": "Sai: đề không có hai lõi; xen kẽ khác song song."},
+        {"id": "cannot-progress", "text": "Không việc nào có thể tiến triển vì chỉ có một lõi.", "feedback": "Sai: một lõi vẫn cho nhiều việc tiến triển bằng chia lượt."}
+      ],
+      "answer": "concurrent-interleaving", "prerequisites": ["ch04-concurrency", "ch03-states"],
+      "formula": "Quy tắc: concurrency = cùng tiến triển; parallelism = thực thi cùng thời điểm.",
+      "steps": ["Đọc số tài nguyên thực thi trong mô hình", "Quan sát các đoạn A/B nối tiếp chứ không chồng nhau", "Kết luận đồng thời bằng xen kẽ"],
+      "explanation": "Khả năng xử lý nhiều việc trong cùng khoảng quan sát không buộc chúng đang chạy cùng một thời điểm.",
+      "example": "Một bạn lần lượt làm một dòng Toán rồi một dòng Văn vẫn làm hai bài cùng buổi.",
+      "pitfall": "Không dùng tốc độ chuyển lượt khó nhìn thấy để kết luận song song.",
+      "check": "Hai lõi chạy A và B cùng lúc mới là ví dụ song song phù hợp.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong4.pptx", "locator": "Slide 9–10: Concurrency vs. Parallelism; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch04-q-amdahl", "chapterId": "ch04", "sectionId": "ch04-concurrency", "scopes": ["midterm", "final"], "priority": 2, "type": "short",
+      "prompt": "Amdahl lý tưởng, bài toán cố định: 50% thời gian một lõi bắt buộc tuần tự. Khi số lõi tiến tới vô hạn, giới hạn tăng tốc bằng mấy lần? Chỉ nhập số nguyên.",
+      "answer": "2", "prerequisites": ["ch04-concurrency"],
+      "formula": "Với S > 0: lim Speedup(N) = 1/S khi N → ∞.",
+      "steps": ["Đổi 50% = 0,5", "Cho phần song song/N tiến về 0", "Tính 1/0,5 = 2"],
+      "explanation": "Dù phần song song trở nên nhanh tùy ý trong mô hình, một nửa thời gian gốc vẫn phải chạy tuần tự. Đây là giới hạn, không phải lời hứa đạt đúng 2 lần trên số lõi hữu hạn.",
+      "example": "Nếu S = 0,25 thì trần lý tưởng là 4 lần.",
+      "pitfall": "Không trả lời vô hạn chỉ vì số lõi vô hạn; phần tuần tự không biến mất.",
+      "check": "Thời gian gốc 100, phần tuần tự 50: thời gian mới không thể dưới 50 trong mô hình.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong4.pptx", "locator": "Slide 13–14: Amdahl và giới hạn 1/S; tỷ lệ/câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch04-q-many-one", "chapterId": "ch04", "sectionId": "ch04-models", "scopes": ["midterm", "final"], "priority": 1, "type": "choice",
+      "prompt": "Bốn luồng người dùng cùng ánh xạ lên đúng một luồng nhân. Theo mô hình many-to-one, phát biểu nào đúng?",
+      "choices": [
+        {"id": "one-kernel-parallel-limit", "text": "Bốn luồng này không thể chạy song song trên bốn lõi chỉ nhờ ánh xạ đó.", "feedback": "Đúng: nhân chỉ có một luồng K trong ánh xạ này để đưa lên CPU tại một thời điểm."},
+        {"id": "automatic-four-kernels", "text": "Nhân bắt buộc nhìn thấy bốn luồng nhân độc lập.", "feedback": "Sai: đề đã nói chỉ có một luồng nhân."},
+        {"id": "one-user-per-core-guarantee", "text": "Mỗi luồng người dùng chắc chắn giữ một lõi riêng.", "feedback": "Sai: nhiều U không tự tạo thêm K hoặc bảo đảm lõi riêng."},
+        {"id": "no-blocking-effect", "text": "Lời gọi hệ thống chặn luồng nhân không thể ảnh hưởng các luồng U còn lại.", "feedback": "Sai: khi K duy nhất bị chặn, nhóm U dựa vào nó có thể cùng bị chặn."}
+      ],
+      "answer": "one-kernel-parallel-limit", "prerequisites": ["ch04-models", "ch04-concurrency"],
+      "formula": "Many-to-one: nhiều U → một K; muốn song song cần các đơn vị được nhân lập lịch và tài nguyên xử lý tương ứng.",
+      "steps": ["Đếm K = 1", "Phân biệt số U với số K", "Không suy ra bốn lõi hoạt động từ bốn U"],
+      "explanation": "Thư viện có thể đổi lượt giữa các U, nhưng một K duy nhất giới hạn khả năng chạy song song của nhóm trong mô hình này.",
+      "example": "Nhiều hàng phiếu đi qua một cửa vẫn có nút thắt ở cửa đó.",
+      "pitfall": "Không biến kết luận về many-to-one thành kết luận rằng mọi kiểu đa luồng đều không song song.",
+      "check": "One-to-one khác vì mỗi U ánh xạ một K riêng.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong4.pptx", "locator": "Slide 17–20: các mô hình, đặc biệt slide 18; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch04-q-pool", "chapterId": "ch04", "sectionId": "ch04-pool-join", "scopes": ["midterm", "final"], "priority": 1, "type": "choice",
+      "prompt": "Pool có 2 luồng, nhận 10 tác vụ độc lập. Kết luận nào đúng?",
+      "choices": [
+        {"id": "reuse-workers", "text": "Hai luồng có thể lần lượt nhận nhiều tác vụ; không cần tạo 10 luồng mới.", "feedback": "Đúng: pool tách tác vụ khỏi việc tạo luồng và tái sử dụng luồng."},
+        {"id": "task-equals-new-thread", "text": "Mỗi tác vụ bắt buộc sinh thêm một luồng mới ngoài pool.", "feedback": "Sai: điều đó bỏ mất mục tiêu tái sử dụng và giới hạn luồng của pool."},
+        {"id": "ten-simultaneous-workers", "text": "Chắc chắn có 10 luồng của pool chạy cùng lúc.", "feedback": "Sai: pool được cho chỉ có 2 luồng."},
+        {"id": "only-two-ever", "text": "Pool này chỉ xử lý được tổng cộng 2 tác vụ rồi bắt buộc hỏng.", "feedback": "Sai: một luồng có thể thực hiện tác vụ tiếp theo sau khi xong tác vụ trước."}
+      ],
+      "answer": "reuse-workers", "prerequisites": ["ch04-pool-join"],
+      "formula": "Quy tắc: số tác vụ không nhất thiết bằng số luồng; pool tái sử dụng luồng hiện có.",
+      "steps": ["Tách số việc là 10 khỏi số người làm là 2", "Cho luồng đã rảnh nhận việc tiếp theo", "Không khẳng định mức song song vượt số luồng và lõi có sẵn"],
+      "explanation": "Các tác vụ chưa được nhận có thể ở hàng đợi. Tái sử dụng giúp giảm chi phí tạo/hủy luồng cho từng yêu cầu.",
+      "example": "Hai nhân viên phục vụ lần lượt nhiều hơn hai khách.",
+      "pitfall": "Pool không tự bảo đảm dữ liệu dùng chung của tác vụ không có race.",
+      "check": "Sau khi tác vụ đầu xong, một luồng trong pool có thể nhận tác vụ khác.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong4.pptx", "locator": "Slide 34–35: implicit threading và thread pools; số lượng/câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch04-q-join", "chapterId": "ch04", "sectionId": "ch04-pool-join", "scopes": ["midterm", "final"], "priority": 2, "type": "choice",
+      "prompt": "Một bước tổng hợp cần kết quả của luồng X. Ý nghĩa phù hợp của join X là gì?",
+      "choices": [
+        {"id": "wait-for-completion", "text": "Đợi X hoàn thành theo cơ chế join trước khi dùng kết quả cần thiết.", "feedback": "Đúng: join biểu thị đợi hoàn thành, không phải bảo đảm hai luồng chạy cùng lúc."},
+        {"id": "force-parallel-now", "text": "Bắt X và mọi luồng khác chạy song song ngay lập tức.", "feedback": "Sai: join không tạo thêm lõi hoặc bảo đảm lịch chạy song song."},
+        {"id": "cancel-immediately", "text": "Dừng X ngay ở bất kỳ lệnh nào và bỏ mọi thu dọn.", "feedback": "Sai: đó không phải ý nghĩa join; hủy luồng là vấn đề khác."},
+        {"id": "create-unix-process", "text": "Luôn tạo một tiến trình UNIX mới bằng fork.", "feedback": "Sai: join không đồng nghĩa fork; fork–join là chiến lược chia và chờ tác vụ."}
+      ],
+      "answer": "wait-for-completion", "prerequisites": ["ch04-pool-join"],
+      "formula": "Quy tắc: join chờ hoàn thành; không tự tạo song song hay thay cơ chế bảo vệ dữ liệu đang dùng chung.",
+      "steps": ["Xác định sự phụ thuộc: tổng hợp cần kết quả X", "Chọn thao tác đợi X xong", "Phân biệt đợi với tạo mới hay hủy"],
+      "explanation": "Phần tổng hợp phải tránh đọc kết quả khi công việc cần thiết chưa kết thúc. Join là cơ chế đợi phù hợp trong mô hình đang học.",
+      "example": "Chia tính tổng thành hai phần rồi chỉ cộng hai kết quả sau khi cả hai phần hoàn tất.",
+      "pitfall": "Đợi kết thúc không chứng minh các truy cập dữ liệu trước đó đã được đồng bộ đúng.",
+      "check": "Một lõi vẫn có thể thực hiện chiến lược chia tác vụ rồi join bằng xen kẽ.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong4.pptx", "locator": "Slide 26, 30, 38–39: join và fork–join; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch05-q-metrics", "chapterId": "ch05", "sectionId": "ch05-metrics", "scopes": ["midterm", "final"], "priority": 0, "type": "choice",
+      "prompt": "Một CPU, một burst, không I/O: A đến lúc 2, chạy lần đầu lúc 5, cần tổng 4 đơn vị CPU và hoàn tất lúc 11. Bộ (turnaround, waiting, response) nào đúng theo quy ước response là đến lần chạy đầu?",
+      "choices": [
+        {"id": "tat9-wait5-response3", "text": "(9, 5, 3).", "feedback": "Đúng: T=11−2=9; W=9−4=5; R=5−2=3."},
+        {"id": "tat11-wait7-response5", "text": "(11, 7, 5).", "feedback": "Sai: đã dùng mốc tuyệt đối mà quên trừ arrival=2."},
+        {"id": "tat9-wait3-response5", "text": "(9, 3, 5).", "feedback": "Sai: đã đổi chỗ waiting và response; A còn chờ giữa các lượt."},
+        {"id": "tat4-wait0-response0", "text": "(4, 0, 0).", "feedback": "Sai: burst không phải toàn bộ thời gian từ đến đến hoàn tất, và A không chạy ngay lúc đến."}
+      ],
+      "answer": "tat9-wait5-response3", "prerequisites": ["ch05-metrics"],
+      "formula": "T=C−A; W=T−B khi không I/O; R=F−A trong quy ước bài mô phỏng.",
+      "steps": ["Tính 11−2=9", "Trừ thời gian CPU 4 để được W=5", "Tính lần chạy đầu trừ lúc đến: 5−2=3"],
+      "explanation": "Waiting tính mọi thời gian ở ready, còn response chỉ tính trước lần chạy đầu. Hai đại lượng có thể khác nhau khi có thu hồi.",
+      "example": "Nếu không bị xen lượt sau lúc 5, A xong lúc 9 thì W và R đều bằng 3.",
+      "pitfall": "Không dùng W=C−A−B khi có thêm thời gian I/O mà không điều chỉnh.",
+      "check": "W+B=5+4=9=T, phù hợp giả thiết không I/O.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong5.pptx", "locator": "Slide 11–12: tiêu chí định thời; dữ liệu và quy ước mô phỏng tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập. Đã tự tính lại với giả thiết ghi trong đề."
+    },
+    {
+      "id": "ch05-q-preempt", "chapterId": "ch05", "sectionId": "ch05-metrics", "scopes": ["midterm", "final"], "priority": 0, "type": "choice",
+      "prompt": "A đang dùng CPU, chưa kết thúc và chưa yêu cầu chờ I/O, nhưng HĐH lấy CPU cho B khi hết lượt. Đây là dấu hiệu gì?",
+      "choices": [
+        {"id": "preemptive-scheduling", "text": "Định thời có thu hồi CPU (preemptive).", "feedback": "Đúng: A bị lấy CPU trước khi tự nhường hoặc kết thúc."},
+        {"id": "nonpreemptive-only", "text": "Chỉ có thể là không thu hồi (nonpreemptive).", "feedback": "Sai: không thu hồi cho phép A giữ CPU đến khi tự chờ hoặc kết thúc trong mô hình này."},
+        {"id": "a-terminated", "text": "Chứng minh A đã hoàn tất toàn bộ công việc.", "feedback": "Sai: đề nói A chưa kết thúc; nó có thể trở về ready."},
+        {"id": "b-arrives-in-future", "text": "Chứng minh B chưa đến hệ thống.", "feedback": "Sai: việc đang được cấp CPU không thể được chọn như một tiến trình chưa đến trong bài mô phỏng."}
+      ],
+      "answer": "preemptive-scheduling", "prerequisites": ["ch05-metrics", "ch03-states"],
+      "formula": "Quy tắc: running → ready do bị thu hồi là dấu hiệu preemption.",
+      "steps": ["Kiểm A chưa kết thúc và chưa tự chờ", "Nhận diện CPU bị lấy do hết lượt", "Gọi đó là có thu hồi"],
+      "explanation": "Hết quantum là một lý do phổ biến để RR đưa tiến trình chưa xong về cuối ready queue.",
+      "example": "A còn 3 đơn vị nhưng lượt chỉ còn 1; chạy 1 rồi bị xếp lại.",
+      "pitfall": "Không đánh đồng mọi lần đổi tiến trình với thu hồi: tiến trình tự chờ I/O cũng làm CPU đổi việc.",
+      "check": "A tự yêu cầu I/O không đủ để kết luận thuật toán là có thu hồi.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong5.pptx", "locator": "Slide 7–8, 22: thu hồi và RR; câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    },
+    {
+      "id": "ch05-q-fcfs", "chapterId": "ch05", "sectionId": "ch05-fcfs-sjf", "scopes": ["midterm", "final"], "priority": 1, "type": "short",
+      "prompt": "FCFS không thu hồi; một CPU, không I/O, phí chuyển=0. A(đến 0, burst 5), B(1,2), C(2,1). Waiting trung bình bằng bao nhiêu đơn vị? Chỉ nhập số nguyên.",
+      "answer": "3", "prerequisites": ["ch05-metrics", "ch05-fcfs-sjf"],
+      "formula": "FCFS theo thứ tự đến. Với mỗi tiến trình một đoạn chạy: W=start−arrival; W trung bình=ΣW/3.",
+      "steps": ["Vẽ A[0,5), B[5,7), C[7,8)", "Tính W_A=0−0=0, W_B=5−1=4, W_C=7−2=5", "Tính (0+4+5)/3=3"],
+      "explanation": "FCFS không cho B hay C chen ngang A. Đáp số 3 là waiting trung bình, không phải completion trung bình.",
+      "example": "Completion A,B,C=(5,7,8); turnaround=(5,6,6); trừ burst (5,2,1) lại được W=(0,4,5).",
+      "pitfall": "Không coi tất cả arrival bằng 0; B đến 1 nên không chờ đủ 5 đơn vị trước lúc chạy.",
+      "check": "Tổng CPU 5+2+1=8, khớp lịch từ 0 đến 8 không rỗi. Hai cách tính W cho cùng kết quả.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong5.pptx", "locator": "Slide 11, 13–14: waiting và FCFS; toàn bộ bảng số/câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập. Tự giải bằng Gantt và W=C−A−B; không phải đề gốc."
+    },
+    {
+      "id": "ch05-q-sjf", "chapterId": "ch05", "sectionId": "ch05-fcfs-sjf", "scopes": ["midterm", "final"], "priority": 1, "type": "choice",
+      "prompt": "SJF KHÔNG thu hồi; một CPU, không I/O, phí chuyển=0. A(đến 0, burst 5), B(1,2), C(2,1). Lịch nào đúng? Hòa nếu có: đến trước rồi tên A,B,C.",
+      "choices": [
+        {"id": "a-then-c-then-b", "text": "A[0,5), C[5,6), B[6,8).", "feedback": "Đúng: lúc 0 chỉ có A; lúc 5, C ngắn hơn B nên chạy trước."},
+        {"id": "c-before-arrival", "text": "C[0,1), B[1,3), A[3,8).", "feedback": "Sai: C chưa đến ở thời điểm 0, không được chọn trước arrival=2."},
+        {"id": "a-then-b-then-c", "text": "A[0,5), B[5,7), C[7,8).", "feedback": "Sai: đây là thứ tự FCFS; SJF lúc 5 phải chọn C có burst 1 trước B có burst 2."},
+        {"id": "preempt-a-at-one", "text": "A[0,1), B[1,3), C[3,4), A[4,8).", "feedback": "Sai: đã thu hồi A lúc 1 dù đề yêu cầu SJF không thu hồi."}
+      ],
+      "answer": "a-then-c-then-b", "prerequisites": ["ch05-metrics", "ch05-fcfs-sjf"],
+      "formula": "Khi CPU rảnh, chọn burst nhỏ nhất trong các tiến trình đã đến; không thu hồi đoạn đang chạy.",
+      "steps": ["t=0 chỉ A đã đến nên A chạy hết đến 5", "t=5 có B(2) và C(1), chọn C", "C xong lúc 6; B chạy đến 8"],
+      "explanation": "SJF không thu hồi không sắp toàn bảng bất chấp thời gian đến. W của A,B,C=(0,5,3), trung bình 8/3 đơn vị.",
+      "example": "B hoàn tất lúc 8: W_B=8−1−2=5; C hoàn tất lúc 6: W_C=6−2−1=3.",
+      "pitfall": "Không dùng quy tắc SRTF để giải SJF không thu hồi.",
+      "check": "Tổng đoạn chạy=5+1+2=8, không việc nào chạy trước khi đến; W≥0 cho cả ba.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong5.pptx", "locator": "Slide 15–18, 21: SJF và phân biệt SRTF; bảng số/câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập. Tự giải Gantt và kiểm waiting; không chép lịch ví dụ slide."
+    },
+    {
+      "id": "ch05-q-rr-completion", "chapterId": "ch05", "sectionId": "ch05-rr", "scopes": ["midterm", "final"], "priority": 1, "type": "choice",
+      "prompt": "RR q=2; một CPU, không I/O, phí chuyển=0. A,B,C đều đến 0 theo thứ tự A→B→C; burst tương ứng 5,3,1. Completion của A,B,C là bộ nào?",
+      "choices": [
+        {"id": "complete9-8-5", "text": "(9, 8, 5).", "feedback": "Đúng: lịch A 0–2, B 2–4, C 4–5, A 5–7, B 7–8, A 8–9."},
+        {"id": "complete5-8-9", "text": "(5, 8, 9).", "feedback": "Sai: bộ này tương ứng cho A chạy hết trước, đã bỏ quy tắc quantum của RR."},
+        {"id": "complete10-9-6", "text": "(10, 9, 6).", "feedback": "Sai: đã để C dùng đủ 2 đơn vị dù burst chỉ 1, tạo thời gian thừa."},
+        {"id": "complete2-4-5", "text": "(2, 4, 5).", "feedback": "Sai: 2 và 4 chỉ là lúc hết lượt đầu của A,B; hai tiến trình vẫn còn việc."}
+      ],
+      "answer": "complete9-8-5", "prerequisites": ["ch05-metrics", "ch05-rr"],
+      "formula": "d=min(q, remaining); chưa xong thì đưa cuối FIFO; completion là cuối lượt cuối cùng.",
+      "steps": ["Sau A 0–2: còn A=3, hàng B,C,A", "Sau B 2–4: còn B=1, hàng C,A,B", "C chạy 4–5 và xong", "A chạy 5–7 còn 1; B 7–8 xong; A 8–9 xong"],
+      "explanation": "Chỉ ghi completion khi remaining về 0. C nhường CPU ngay lúc xong ở 5, không chiếm đến 6.",
+      "example": "R của A,B,C=(0,2,4); W=(9−5,8−3,5−1)=(4,5,4).",
+      "pitfall": "Không lấy mốc kết thúc lượt đầu làm completion của tiến trình chưa xong.",
+      "check": "A chạy 2+2+1=5, B chạy 2+1=3, C chạy 1; tổng 9, khớp trục 0–9.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong5.pptx", "locator": "Slide 22–24: nguyên tắc RR và quantum; bảng số/câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập. Tự kiểm từng lượt, remaining và tổng burst; không phải đề gốc."
+    },
+    {
+      "id": "ch05-q-rr-boundary", "chapterId": "ch05", "sectionId": "ch05-rr", "scopes": ["midterm", "final"], "priority": 2, "type": "choice",
+      "prompt": "RR q=2, một CPU, không I/O, phí chuyển=0. A(đến 0, burst 4), B(đến 2, burst 1). Quy ước: ở biên hết lượt, thêm việc mới đến trước rồi mới xếp lại việc vừa hết lượt. Lịch nào đúng?",
+      "choices": [
+        {"id": "a-b-a", "text": "A[0,2), B[2,3), A[3,5).", "feedback": "Đúng: lúc 2, B được thêm trước A; B xong sau 1 đơn vị rồi A chạy nốt 2."},
+        {"id": "a-a-b", "text": "A[0,2), A[2,4), B[4,5).", "feedback": "Sai theo quy ước đề: đã xếp lại A trước B mới đến ở biên 2."},
+        {"id": "b-before-arrival", "text": "B[0,1), A[1,3), A[3,5).", "feedback": "Sai: B đến 2 nên không được chạy từ 0."},
+        {"id": "b-full-quantum", "text": "A[0,2), B[2,4), A[4,6).", "feedback": "Sai: B chỉ cần burst=1, không dùng đủ q=2 và không tạo thời gian thừa."}
+      ],
+      "answer": "a-b-a", "prerequisites": ["ch05-rr"],
+      "formula": "Quy tắc biên của đề: thêm arrivals tại t trước, sau đó enqueue việc hết quantum nếu còn remaining.",
+      "steps": ["A chạy 0–2, còn 2", "Ở t=2 thêm B rồi A, hàng là B,A", "B chạy 2–3 và xong", "A chạy nốt 3–5"],
+      "explanation": "Câu hỏi cố ý nêu quy tắc biên vì hai cách xử lý sự kiện cùng thời điểm có thể cho lịch khác. Chấm theo đúng quy ước đã cho.",
+      "example": "C_A=5, C_B=3; W_A=5−0−4=1, W_B=3−2−1=0.",
+      "pitfall": "Không tự dùng quy ước mô phỏng khác rồi gọi đáp án kia sai cho mọi hệ thống.",
+      "check": "Tổng CPU=4+1=5, CPU không rỗi; B không chạy trước arrival=2.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong5.pptx", "locator": "Slide 22–24: cơ chế RR; bảng số và thứ tự xử lý sự kiện tại biên do tác giả câu hỏi quy định", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập. Tự giải theo quy tắc biên ghi rõ; không gán quy tắc này là nguyên văn slide."
+    },
+    {
+      "id": "ch05-q-aging", "chapterId": "ch05", "sectionId": "ch05-priority", "scopes": ["midterm", "final"], "priority": 1, "type": "choice",
+      "prompt": "Hệ thống ưu tiên quy định số nhỏ là ưu tiên cao. B chờ lâu ở mức 5; aging có thể làm gì để cải thiện cơ hội được chọn của B?",
+      "choices": [
+        {"id": "improve-to-three", "text": "Điều chỉnh B từ mức 5 về mức 3 theo chính sách.", "feedback": "Đúng: số nhỏ hơn là quyền cao hơn theo đúng quy ước đề."},
+        {"id": "worsen-to-seven", "text": "Đổi B từ 5 thành 7 và gọi đó là tăng quyền ưu tiên.", "feedback": "Sai: theo quy ước số nhỏ cao, 7 làm ưu tiên thấp đi."},
+        {"id": "increase-burst", "text": "Tăng burst của B để CPU tự nhiên chạy nhanh hơn.", "feedback": "Sai: aging điều chỉnh cơ hội được chọn, không làm dài burst để tăng tốc CPU."},
+        {"id": "declare-finished", "text": "Ghi B đã hoàn tất dù B chưa chạy.", "feedback": "Sai: làm sai trạng thái, không phải cơ chế chống starvation."}
+      ],
+      "answer": "improve-to-three", "prerequisites": ["ch05-priority"],
+      "formula": "Quy tắc đề: số nhỏ → ưu tiên cao; aging cải thiện ưu tiên theo thời gian chờ.",
+      "steps": ["Đọc hướng ưu tiên trước khi so số", "Nhận diện B bị chờ lâu", "Chọn điều chỉnh làm B có quyền được chọn cao hơn"],
+      "explanation": "Starvation có thể xuất hiện khi công việc ưu tiên cao liên tiếp đến. Aging là cách giảm nguy cơ bằng cải thiện ưu tiên của việc chờ lâu.",
+      "example": "Nếu một hệ thống khác dùng số lớn cao thì cách đổi số phải đổi theo; không áp dụng máy móc mức 5→3.",
+      "pitfall": "Tăng ưu tiên không nhất thiết tăng trị số và không bảo đảm giảm mọi độ trễ trong mọi mô hình.",
+      "check": "Trong quy ước này, mức 1 cao hơn mức 4.",
+      "sources": [{"file": "502047_NhapmonHedieuhanh_Chuong5.pptx", "locator": "Slide 26, 31: priority, starvation, aging; mức số/câu hỏi tự soạn", "kind": "authored"}],
+      "review": "Biên soạn và tự đối chiếu slide local; chưa thẩm định độc lập."
+    }
+  ]
+}

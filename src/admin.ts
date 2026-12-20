@@ -1,0 +1,10 @@
+import {escape as e} from './ui';
+export function summarizeEvents(events:unknown[]){
+  const rows=new Map<string,{type:string;target:string;owner:number;external:number}>();
+  for(const value of events){if(!value||typeof value!=='object')continue;const v=value as Record<string,unknown>;if(typeof v.type!=='string'||typeof v.target!=='string'||typeof v.ownerDevice!=='boolean')continue;const key=JSON.stringify([v.type,v.target]);const row=rows.get(key)||{type:v.type,target:v.target,owner:0,external:0};if(v.ownerDevice)row.owner++;else row.external++;rows.set(key,row);}
+  return [...rows.values()].sort((a,b)=>(b.owner+b.external)-(a.owner+a.external)||a.target.localeCompare(b.target));
+}
+export function adminView(data:{feedback:unknown[];events:unknown[]}){
+  const rows=summarizeEvents(data.events);const labels:Record<string,string>={page_view:'Mở trang',lesson_open:'Mở chương',lesson_complete:'Đánh dấu đã học',question_answer:'Chọn đáp án',question_check:'Xem lời giải',practice_start:'Bắt đầu luyện',practice_complete:'Kết thúc luyện',exam_start:'Bắt đầu thi',exam_complete:'Kết thúc thi',bookmark:'Lưu câu'};
+  return `<p>Chỉ ${data.events.length} sự kiện và ${data.feedback.length} góp ý mới nhất. Đây là số thao tác của người đồng ý chia sẻ, không phải số người truy cập duy nhất; không đại diện toàn bộ lượt truy cập.</p><div class="admin-table"><table><caption>Hoạt động theo nội dung · nhãn thiết bị tự khai</caption><thead><tr><th>Hoạt động</th><th>Nội dung</th><th>Máy chủ dự án</th><th>Máy khác</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${e(labels[r.type]||r.type)}</td><td>${e(r.target)}</td><td>${r.owner}</td><td>${r.external}</td></tr>`).join('')||'<tr><td colspan="4">Chưa có sự kiện.</td></tr>'}</tbody></table></div><h3>Phản hồi mới nhất</h3>${data.feedback.map(value=>{const f=value as Record<string,unknown>;return `<article class="prereq"><strong>${e(f.category)} · ${e(f.questionId||'Không gắn câu')}</strong><p>${e(f.message)}</p><small>${e(f.id)}</small></article>`;}).join('')||'<p>Chưa có phản hồi.</p>'}`;
+}
